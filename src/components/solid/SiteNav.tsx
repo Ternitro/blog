@@ -337,6 +337,7 @@ export default function SiteNav(props: NavProps) {
                 }
                 const open = () => {
                   clearCloseTimer()
+                  if (openMenu() === kind) return
                   setOpenMenu(kind)
                   if (kind === 'blogs') setPreviewCat(0)
                 }
