@@ -164,10 +164,8 @@ export const ACCENT_PALETTES: {
   /** 选择器里展示的色点（跟随浅色主题） */
   color: string
 }[] = [
-  { id: 'rose', name: '原粉', color: '#ad526c' },
-  { id: 'violet', name: '紫罗兰', color: '#665477' },
   { id: 'purple', name: '深紫', color: '#3a1b74' },
-  { id: 'blue', name: '雾蓝', color: '#476d89' },
+  { id: 'violet', name: '紫罗兰', color: '#665477' },
   { id: 'green', name: '松绿', color: '#52735c' },
 ]
 
@@ -246,7 +244,7 @@ export const ANNOUNCEMENT: {
   content: '很高兴访问我的赛博小屋，希望这里有你想要探索得到的东西。',
   // link: { label: '查看功能一览', href: withBase('/blogs/blog-features/') },
   /** 读者点关闭后不再显示同一条公告 true 开启 / false 关闭*/
-  dismissible: false,
+  dismissible: true,
 }
 
 /**
