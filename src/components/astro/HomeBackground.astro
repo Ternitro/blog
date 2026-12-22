@@ -1,0 +1,193 @@
+---
+/**
+ * 首页点阵背景：fixed 全屏 canvas，点阵随正弦波轻微摆动。
+ * 风格参考 YuBlog / antfu.me 的 ArtDots，只在首页渲染；阅读文章等页面不引入。
+ * 顶栏的开关通过 html[data-home-bg='off'] 与 'home-bg-change' 事件控制显隐。
+ */
+---
+
+<div class="home-bg" aria-hidden="true">
+  <canvas class="home-bg__canvas"></canvas>
+</div>
+
+<style>
+  .home-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .home-bg[hidden] {
+    display: none;
+  }
+  .home-bg__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  @media print {
+    .home-bg {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const SCALE = 200
+  const LENGTH = 10
+  const SPACING = 15
+  const FPS = 20
+  const MAX_POINTS = 8000
+  const ALPHA_BUCKETS = 6
+
+  type DotPoint = { x: number; y: number; opacity: number }
+
+  function initHomeBackground() {
+    const root = document.querySelector<HTMLElement>('.home-bg')
+    const canvas = root?.querySelector<HTMLCanvasElement>('canvas')
+    const ctx = canvas?.getContext('2d')
+    if (!root || !canvas || !ctx) return
+
+    let points: DotPoint[] = []
+    let width = 0
+    let height = 0
+    let rafId = 0
+    let lastFrameAt = 0
+    let running = false
+    let resizeTimer = 0
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const isDisabled = () => document.documentElement.dataset.homeBg === 'off'
+
+    const resizeCanvas = () => {
+      width = window.innerWidth
+      height = window.innerHeight
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      canvas.width = Math.round(width * dpr)
+      canvas.height = Math.round(height * dpr)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+
+    const rebuildPoints = () => {
+      const next: DotPoint[] = []
+      const columns = Math.ceil((width + SPACING) / SPACING)
+      const rows = Math.ceil((height + SPACING) / SPACING)
+      // 大屏按面积稀疏间距，把点数压在约 8000 以内
+      const spacing = Math.max(SPACING, SPACING * Math.sqrt((columns * rows) / MAX_POINTS))
+      for (let x = -spacing / 2; x < width + spacing; x += spacing) {
+        for (let y = -spacing / 2; y < height + spacing; y += spacing) {
+          next.push({ x, y, opacity: Math.random() * 0.5 + 0.5 })
+        }
+      }
+      points = next
+    }
+
+    const forceAngle = (x: number, y: number, t: number) => {
+      const value = Math.sin(x / SCALE + t) + Math.cos(y / SCALE - t * 1.15) + Math.sin((x + y) / SCALE / 2 + t * 0.75)
+      return ((value + 3) / 6) * Math.PI * 2
+    }
+
+    const dotLength = (x: number, y: number, t: number) => {
+      const value = Math.sin((x / SCALE) * 0.8 - t * 1.25) + Math.cos((y / SCALE) * 0.9 + t) + 2
+      return (value / 4 + 0.5) * LENGTH
+    }
+
+    const draw = (now: number) => {
+      if (!width || !height) return
+      const t = now / 1600
+      const dark = document.documentElement.classList.contains('dark')
+      const color = dark ? 75 : 140
+
+      ctx.clearRect(0, 0, width, height)
+      ctx.lineWidth = 2
+      ctx.lineCap = 'round'
+
+      // 按透明度分档批量描边，避免逐点 beginPath / stroke
+      const paths: Path2D[] = []
+      for (let i = 0; i < ALPHA_BUCKETS; i++) paths.push(new Path2D())
+
+      for (const point of points) {
+        const rad = forceAngle(point.x, point.y, t)
+        const length = dotLength(point.x, point.y, t)
+        const nx = point.x + Math.cos(rad) * length
+        const ny = point.y + Math.sin(rad) * length
+        const alpha = (Math.abs(Math.cos(rad)) * 0.8 + 0.2) * point.opacity
+        const bucket = Math.min(ALPHA_BUCKETS - 1, Math.floor(alpha * ALPHA_BUCKETS))
+        paths[bucket].moveTo(nx, ny)
+        paths[bucket].lineTo(nx + 0.01, ny + 0.01)
+      }
+
+      for (let i = 0; i < ALPHA_BUCKETS; i++) {
+        const alpha = (i + 0.5) / ALPHA_BUCKETS
+        ctx.strokeStyle = `rgba(${color}, ${color}, ${color}, ${alpha})`
+        ctx.stroke(paths[i])
+      }
+    }
+
+    const tick = (now: number) => {
+      if (!running) return
+      if (now - lastFrameAt >= 1000 / FPS) {
+        draw(now)
+        lastFrameAt = now
+      }
+      rafId = requestAnimationFrame(tick)
+    }
+
+    const start = () => {
+      if (running || isDisabled() || reduceMotion.matches) return
+      running = true
+      lastFrameAt = 0
+      rafId = requestAnimationFrame(tick)
+    }
+
+    const stop = () => {
+      running = false
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = 0
+    }
+
+    const applyEnabled = () => {
+      const enabled = !isDisabled()
+      root.hidden = !enabled
+      if (!enabled) {
+        stop()
+        return
+      }
+      resizeCanvas()
+      rebuildPoints()
+      draw(performance.now())
+      // 减少动态效果时只保留一帧静态点阵
+      if (reduceMotion.matches) stop()
+      else start()
+    }
+
+    const onResize = () => {
+      window.clearTimeout(resizeTimer)
+      resizeTimer = window.setTimeout(() => {
+        if (root.hidden) return
+        resizeCanvas()
+        rebuildPoints()
+        draw(performance.now())
+      }, 120)
+    }
+    window.addEventListener('resize', onResize)
+    window.addEventListener('home-bg-change', applyEnabled)
+
+    // 主题切换后重绘（暗色点阵用更亮的灰）
+    const themeObserver = new MutationObserver(() => {
+      if (!root.hidden) draw(performance.now())
+    })
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    })
+
+    const onReduceChange = () => applyEnabled()
+    reduceMotion.addEventListener('change', onReduceChange)
+
+    applyEnabled()
+  }
+
+  initHomeBackground()
+</script>
