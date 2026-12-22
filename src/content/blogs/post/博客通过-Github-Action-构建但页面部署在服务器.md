@@ -118,3 +118,5 @@ sudo systemctl status blog-sync.timer
 sudo systemctl list-timers
 sudo journalctl -u blog-sync.service -f
 ```
+
+7. 这样我们就已经实现了每5分钟自动拉取 /dist 分支，服务器可以自动拉取更新网站了。如果你要不满意5分钟你可以自定义修改 `blog-sync.timer` 文件设置时间。
