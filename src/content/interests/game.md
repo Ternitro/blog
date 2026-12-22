@@ -17,21 +17,3 @@ order: 4
   cover: https://shp.qpic.cn/cfwebcap/0/c5c8e69e024c64f393b6d4df85b15f19/0/?width=1854&height=978
 
 {% endshowcase %}
-
-## 展示
-
-{% media video %}
-
-- name: 视觉盛宴
-  url: https://files.iiieta.cn/d/Quark%20TV/%E6%93%8D%E4%BD%9C/mmexport1797688803420.mp4?sign=dYNMxYoEtqdSIQ5mFuURLPCZltTkAZQwBdtwALkG3zs=:0
-  ratio: 4 / 3
-
-{% endmedia %}
-
-{% media video %}
-
-- name: 欣赏我的捷风操作！
-  url: https://files.iiieta.cn/d/Quark%20TV/%E6%93%8D%E4%BD%9C/mmexport1797690027302.mp4?sign=EJMSlN2YqFFwrbsE99ue1FqopegM3gSwkUIFm65VTps=:0
-  ratio: 4 / 3
-
-{% endmedia %}
