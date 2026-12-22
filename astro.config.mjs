@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import { unified } from '@astrojs/markdown-remark'
-import { SITE, MARKDOWN_FEATURES, EDITOR } from './src/config'
+import { SITE, MARKDOWN_FEATURES, EDITOR, SERVER_STATUS } from './src/config'
 import { remarkShoka } from './src/lib/markdown/remark-shoka.ts'
 import { remarkLinkCards } from './src/lib/markdown/remark-link-cards.ts'
 import { rehypeBaseLinks } from './src/lib/markdown/rehype-base-links.ts'
@@ -86,6 +86,21 @@ export default defineConfig({
     inlineStylesheets: 'auto',
   },
   integrations,
+  vite: {
+    server: {
+      // 首页服务器状态卡片：本地开发经同源代理转发，绕开 API 未开启的跨域限制
+      proxy: {
+        [SERVER_STATUS.path]: {
+          target: new URL(SERVER_STATUS.endpoint).origin,
+          changeOrigin: true,
+          rewrite: () => {
+            const url = new URL(SERVER_STATUS.endpoint)
+            return `${url.pathname}${url.search}`
+          },
+        },
+      },
+    },
+  },
   markdown: {
     shikiConfig: { wrap: false },
     // 数学公式与 Shoka 语法需要 remark / rehype 插件，改用 unified 处理器

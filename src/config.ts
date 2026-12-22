@@ -194,6 +194,21 @@ export const SITE_FEATURES = {
 }
 
 /**
+ * 首页「站点服务器」状态卡片：数据来自自建 API。
+ * 浏览器直连需要 API 返回 Access-Control-Allow-Origin；本地开发由 Vite 代理转发。
+ * 设为 enabled: false 可隐藏整张卡片。
+ */
+export const SERVER_STATUS = {
+  enabled: true,
+  /** 浏览器端同源请求路径：本地开发由 Vite 代理，线上由博客站点 nginx 反代到 API（127.0.0.1:7777） */
+  path: '/api/server-overview',
+  /** 构建时快照与同源代理不可用时的兜底地址 */
+  endpoint: 'https://api.iiieta.cn/api/v1/system/overview',
+  /** 自动刷新间隔（毫秒） */
+  refreshMs: 30_000,
+}
+
+/**
  * 正文语法开关：每个特性都可单独关闭。
  * - gfm：表格、任务清单、删除线、自动链接（Astro 内置 remark-gfm）
  * - codeHighlight：代码块高亮（astro-expressive-code）

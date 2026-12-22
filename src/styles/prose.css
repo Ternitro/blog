@@ -202,6 +202,15 @@
 .expressive-code figure.frame {
   margin: 0;
 }
+/* 隐藏代码块的横向滚动条：保留横向滚动能力，但不显示原生滚动条 */
+.expressive-code pre,
+.markdown-content pre {
+  scrollbar-width: none;
+}
+.expressive-code pre::-webkit-scrollbar,
+.markdown-content pre::-webkit-scrollbar {
+  display: none;
+}
 .expressive-code figcaption {
   font-family: var(--font-mono);
   font-size: 0.78rem;

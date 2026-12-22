@@ -3,8 +3,9 @@ import BaseLayout from '~/layouts/BaseLayout.astro'
 import Icon from '~/components/astro/Icon.astro'
 import WritingHeatmap from '~/components/solid/WritingHeatmap'
 import ProgressStats from '~/components/solid/ProgressStats'
+import ServerStatus, { type ServerOverview } from '~/components/solid/ServerStatus'
 import HomeBackground from '~/components/astro/HomeBackground.astro'
-import { SITE, PROFILE, AUTHOR_LINKS, SITE_FEATURES, withBase } from '~/config'
+import { SITE, PROFILE, AUTHOR_LINKS, SITE_FEATURES, SERVER_STATUS, withBase } from '~/config'
 import { getPostCards } from '~/lib/posts'
 import { buildWritingHeatmap, heatmapKey } from '~/lib/heatmap'
 
@@ -13,6 +14,23 @@ const heat = buildWritingHeatmap(cards)
 const heatPosts = cards.map(({ slug, title, pubDate, words }) => ({ slug, title, pubDate, words }))
 const today = heatmapKey(new Date())
 const recent = cards.slice(0, SITE_FEATURES.recentWriting)
+
+// 构建时先抓一份服务器快照作为首屏内容；浏览器端再由岛屿定时刷新实时数据
+let serverOverview: ServerOverview | null = null
+if (SERVER_STATUS.enabled) {
+  try {
+    const response = await fetch(SERVER_STATUS.endpoint, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    })
+    if (response.ok) {
+      const json = await response.json()
+      if (json?.code === 0 && json.data) serverOverview = json.data as ServerOverview
+    }
+  } catch {
+    // 构建机无法访问 API 时静默跳过，交给客户端加载
+  }
+}
 ---
 
 <BaseLayout title="首页" description={SITE.description}>
@@ -97,5 +115,7 @@ const recent = cards.slice(0, SITE_FEATURES.recentWriting)
         <p>还没有发布文稿。</p>
       )}
     </section>
+
+    {SERVER_STATUS.enabled && <ServerStatus client:visible initial={serverOverview} />}
   </div>
 </BaseLayout>

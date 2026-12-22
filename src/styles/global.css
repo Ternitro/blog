@@ -1679,6 +1679,196 @@ a.writing-heatmap__cell {
   }
 }
 
+/* 站点服务器 */
+.server-status {
+  --profile-muted: color-mix(in srgb, var(--c-text) 56%, var(--c-bg));
+  margin-top: 3rem;
+}
+.server-status__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--profile-muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.server-status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-text) 30%, var(--c-bg));
+  transition: background 200ms ease;
+}
+.server-status__state--ok .server-status__dot {
+  background: var(--accent);
+  animation: server-pulse 2.4s ease-in-out infinite;
+}
+.server-status__state--loading .server-status__dot {
+  background: var(--profile-muted);
+  animation: server-pulse 1.2s ease-in-out infinite;
+}
+.server-status__state--stale .server-status__dot {
+  background: color-mix(in srgb, var(--c-text) 40%, var(--c-bg));
+}
+.server-status__state--error .server-status__dot {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-text) 45%, var(--c-bg));
+}
+@keyframes server-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.server-status__meta {
+  margin: 1rem 0 0;
+  color: var(--profile-muted);
+  font-size: 0.75rem;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.server-status__gauges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+.server-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  text-align: center;
+}
+.server-gauge__ring {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+}
+.server-gauge__ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.server-gauge__track,
+.server-gauge__progress {
+  fill: none;
+  stroke-width: 2.5;
+}
+.server-gauge__track {
+  stroke: color-mix(in srgb, var(--c-text) 12%, transparent);
+}
+.server-gauge__progress {
+  stroke: var(--accent-soft);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 500ms ease;
+}
+.server-gauge__value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+.server-gauge__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.server-gauge__label {
+  color: var(--c-text);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+.server-gauge__detail {
+  margin: 0;
+  color: var(--profile-muted);
+  font-size: 0.6875rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.server-status__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-top: 1.5rem;
+  color: color-mix(in srgb, var(--c-text) 48%, var(--c-bg));
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+}
+.server-status__foot span:last-child {
+  margin-left: auto;
+}
+.server-status__hint {
+  margin: 0.8rem 0 0;
+  color: var(--profile-muted);
+  font-size: 0.75rem;
+}
+.server-status__retry {
+  margin-left: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.16em;
+}
+.server-status__retry:hover {
+  opacity: 0.75;
+}
+@media (max-width: 600px) {
+  .server-status__gauges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 1.25rem;
+  }
+  .server-gauge {
+    gap: 0.45rem;
+  }
+  .server-gauge__ring {
+    width: 52px;
+    height: 52px;
+  }
+  .server-gauge__value {
+    font-size: 0.6875rem;
+  }
+  .server-gauge__label {
+    font-size: 0.6875rem;
+  }
+  .server-gauge__detail {
+    font-size: 0.625rem;
+    line-height: 1.45;
+  }
+  .server-gauge__extra {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .server-status__state .server-status__dot {
+    animation: none;
+  }
+  .server-gauge__progress {
+    transition: none;
+  }
+}
+
 /* 近期书影游 */
 .recent-media {
   margin-top: 3rem;
