@@ -49,6 +49,16 @@ export interface ServerOverview {
 
 type Status = 'loading' | 'ok' | 'stale' | 'error'
 
+interface Metric {
+  key: string
+  label: string
+  text: string
+  percent: number
+  detail: string
+  /** 多段明细：桌面用 · 连成一行，手机竖排避免折行 */
+  lines?: string[]
+}
+
 /** 浏览器端优先走同源代理（dev: Vite、线上: nginx），失败再退回 API 直连 */
 const CLIENT_PATHS = [SERVER_STATUS.path, SERVER_STATUS.endpoint]
 
@@ -64,6 +74,14 @@ function formatBytes(bytes: number): string {
   const index = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)))
   const value = bytes / 1024 ** index
   return `${value.toFixed(index === 0 ? 0 : value >= 100 ? 0 : value >= 10 ? 1 : 2)} ${units[index]}`
+}
+
+function formatUsage(used: number, total: number): string {
+  const usedText = formatBytes(used)
+  const totalText = formatBytes(total)
+  const [usedValue, usedUnit] = usedText.split(' ')
+  const totalUnit = totalText.split(' ')[1]
+  return usedUnit && usedUnit === totalUnit ? `${usedValue}/${totalText}` : `${usedText} / ${totalText}`
 }
 
 function formatUptime(seconds: number): string {
@@ -187,30 +205,42 @@ export default function ServerStatus(props: { initial?: ServerOverview | null })
   const diskTotal = () => disks().reduce((sum, disk) => sum + disk.total_bytes, 0)
   const diskPercent = () => (diskTotal() > 0 ? (diskUsed() / diskTotal()) * 100 : 0)
 
-  const metrics = () => {
+  const metrics = (): Metric[] => {
     const current = data()
     if (!current) return []
     return [
       {
         key: 'cpu',
         label: 'CPU',
+        text: pct(current.cpu.percent),
         percent: clamp(current.cpu.percent),
         detail: `${current.cpu.logical_cores} 核`,
-        extra: `负载 ${current.load_average.one_minute.toFixed(2)} / ${current.load_average.five_minutes.toFixed(2)} / ${current.load_average.fifteen_minutes.toFixed(2)}`,
+      },
+      {
+        // 负载按核数折算成占用比例画环，中心显示 1 分钟均值，明细补 5 / 15 分钟
+        key: 'load',
+        label: '负载',
+        text: current.load_average.one_minute.toFixed(2),
+        percent: clamp((current.load_average.one_minute / Math.max(1, current.cpu.logical_cores)) * 100),
+        detail: '',
+        lines: [
+          `5分 ${current.load_average.five_minutes.toFixed(2)}`,
+          `15分 ${current.load_average.fifteen_minutes.toFixed(2)}`,
+        ],
       },
       {
         key: 'memory',
         label: '内存',
+        text: pct(memoryPercent()),
         percent: clamp(memoryPercent()),
-        detail: `${formatBytes(current.memory.used_bytes)} / ${formatBytes(current.memory.total_bytes)}`,
-        extra: '',
+        detail: formatUsage(current.memory.used_bytes, current.memory.total_bytes),
       },
       {
         key: 'disk',
         label: '磁盘',
+        text: pct(diskPercent()),
         percent: clamp(diskPercent()),
-        detail: diskTotal() > 0 ? `${formatBytes(diskUsed())} / ${formatBytes(diskTotal())}` : '—',
-        extra: '',
+        detail: diskTotal() > 0 ? formatUsage(diskUsed(), diskTotal()) : '—',
       },
     ]
   }
@@ -260,14 +290,17 @@ export default function ServerStatus(props: { initial?: ServerOverview | null })
                             stroke-dashoffset={(RING_CIRCUMFERENCE * (1 - metric.percent / 100)).toFixed(2)}
                           />
                         </svg>
-                        <strong class="server-gauge__value">{pct(metric.percent)}</strong>
+                        <strong class="server-gauge__value">{metric.text}</strong>
                       </div>
                       <div class="server-gauge__body">
                         <span class="server-gauge__label">{metric.label}</span>
                         <p class="server-gauge__detail">
-                          {metric.detail}
-                          <Show when={metric.extra}>
-                            <span class="server-gauge__extra"> · {metric.extra}</span>
+                          <Show when={metric.lines} fallback={metric.detail}>
+                            {(lines) => (
+                              <For each={lines()}>
+                                {(line) => <span class="server-gauge__detail-line">{line}</span>}
+                              </For>
+                            )}
                           </Show>
                         </p>
                       </div>
