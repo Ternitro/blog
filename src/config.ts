@@ -207,7 +207,7 @@ export const SERVER_STATUS = {
   /** 构建时快照与同源代理不可用时的兜底地址 */
   endpoint: 'https://api.iiieta.cn/api/v1/system/overview',
   /** 自动刷新间隔（毫秒） */
-  refreshMs: 30_000,
+  refreshMs: 10_000,
 }
 
 /**
