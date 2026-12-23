@@ -41,7 +41,19 @@
   const MAX_POINTS = 8000
   const ALPHA_BUCKETS = 6
 
-  type DotPoint = { x: number; y: number; opacity: number }
+  // 三角函数查找表：点阵每帧只更新一点点相位，整帧逐点调 Math.sin/cos 是主要开销
+  const TABLE_SIZE = 4096
+  const TABLE_MASK = TABLE_SIZE - 1
+  const TABLE_PER_RAD = TABLE_SIZE / (Math.PI * 2)
+  const SIN_TABLE = new Float32Array(TABLE_SIZE)
+  const COS_TABLE = new Float32Array(TABLE_SIZE)
+  for (let i = 0; i < TABLE_SIZE; i++) {
+    const angle = (i / TABLE_SIZE) * Math.PI * 2
+    SIN_TABLE[i] = Math.sin(angle)
+    COS_TABLE[i] = Math.cos(angle)
+  }
+
+  type DotPoint = { x: number; y: number; ix: number; iy: number; opacity: number }
 
   function initHomeBackground() {
     const root = document.querySelector<HTMLElement>('.home-bg')
@@ -50,6 +62,9 @@
     if (!root || !canvas || !ctx) return
 
     let points: DotPoint[] = []
+    let xs: number[] = []
+    let ys: number[] = []
+    let spacing = SPACING
     let width = 0
     let height = 0
     let rafId = 0
@@ -74,30 +89,50 @@
       const columns = Math.ceil((width + SPACING) / SPACING)
       const rows = Math.ceil((height + SPACING) / SPACING)
       // 大屏按面积稀疏间距，把点数压在约 8000 以内
-      const spacing = Math.max(SPACING, SPACING * Math.sqrt((columns * rows) / MAX_POINTS))
-      for (let x = -spacing / 2; x < width + spacing; x += spacing) {
-        for (let y = -spacing / 2; y < height + spacing; y += spacing) {
-          next.push({ x, y, opacity: Math.random() * 0.5 + 0.5 })
+      spacing = Math.max(SPACING, SPACING * Math.sqrt((columns * rows) / MAX_POINTS))
+      // 点都在规则网格上，按列 / 行缓存三角函数，逐点只做查表
+      xs = []
+      ys = []
+      for (let x = -spacing / 2; x < width + spacing; x += spacing) xs.push(x)
+      for (let y = -spacing / 2; y < height + spacing; y += spacing) ys.push(y)
+      for (let ix = 0; ix < xs.length; ix++) {
+        for (let iy = 0; iy < ys.length; iy++) {
+          next.push({ x: xs[ix], y: ys[iy], ix, iy, opacity: Math.random() * 0.5 + 0.5 })
         }
       }
       points = next
     }
 
-    const forceAngle = (x: number, y: number, t: number) => {
-      const value = Math.sin(x / SCALE + t) + Math.cos(y / SCALE - t * 1.15) + Math.sin((x + y) / SCALE / 2 + t * 0.75)
-      return ((value + 3) / 6) * Math.PI * 2
-    }
-
-    const dotLength = (x: number, y: number, t: number) => {
-      const value = Math.sin((x / SCALE) * 0.8 - t * 1.25) + Math.cos((y / SCALE) * 0.9 + t) + 2
-      return (value / 4 + 0.5) * LENGTH
-    }
-
     const draw = (now: number) => {
-      if (!width || !height) return
+      const countX = xs.length
+      const countY = ys.length
+      if (!width || !height || !countX || !countY) return
       const t = now / 1600
       const dark = document.documentElement.classList.contains('dark')
       const color = dark ? 75 : 140
+
+      // 逐帧按列 / 行 / 对角线和预计算相位项，把逐点的多次三角函数降为数组查表
+      const sinX = new Float32Array(countX)
+      const lenX = new Float32Array(countX)
+      for (let i = 0; i < countX; i++) {
+        const x = xs[i]
+        sinX[i] = Math.sin(x / SCALE + t)
+        lenX[i] = Math.sin((x / SCALE) * 0.8 - t * 1.25)
+      }
+      const cosY = new Float32Array(countY)
+      const lenY = new Float32Array(countY)
+      for (let j = 0; j < countY; j++) {
+        const y = ys[j]
+        cosY[j] = Math.cos(y / SCALE - t * 1.15)
+        lenY[j] = Math.cos((y / SCALE) * 0.9 + t)
+      }
+      // x + y 只与网格下标和有关，用 (ix + iy) 查表即可
+      const diagCount = countX + countY - 1
+      const diag = new Float32Array(diagCount)
+      const base = xs[0] + ys[0]
+      for (let k = 0; k < diagCount; k++) {
+        diag[k] = Math.sin(((base + k * spacing) / SCALE) * 0.5 + t * 0.75)
+      }
 
       ctx.clearRect(0, 0, width, height)
       ctx.lineWidth = 2
@@ -108,11 +143,15 @@
       for (let i = 0; i < ALPHA_BUCKETS; i++) paths.push(new Path2D())
 
       for (const point of points) {
-        const rad = forceAngle(point.x, point.y, t)
-        const length = dotLength(point.x, point.y, t)
-        const nx = point.x + Math.cos(rad) * length
-        const ny = point.y + Math.sin(rad) * length
-        const alpha = (Math.abs(Math.cos(rad)) * 0.8 + 0.2) * point.opacity
+        const value = sinX[point.ix] + cosY[point.iy] + diag[point.ix + point.iy]
+        const rad = (value + 3) * (Math.PI / 3)
+        const tableIndex = ((rad * TABLE_PER_RAD) | 0) & TABLE_MASK
+        const cosRad = COS_TABLE[tableIndex]
+        const sinRad = SIN_TABLE[tableIndex]
+        const length = ((lenX[point.ix] + lenY[point.iy] + 2) / 4 + 0.5) * LENGTH
+        const nx = point.x + cosRad * length
+        const ny = point.y + sinRad * length
+        const alpha = (Math.abs(cosRad) * 0.8 + 0.2) * point.opacity
         const bucket = Math.min(ALPHA_BUCKETS - 1, Math.floor(alpha * ALPHA_BUCKETS))
         paths[bucket].moveTo(nx, ny)
         paths[bucket].lineTo(nx + 0.01, ny + 0.01)
@@ -127,7 +166,9 @@
 
     const tick = (now: number) => {
       if (!running) return
-      if (now - lastFrameAt >= 1000 / FPS) {
+      // 阻尼滚动进行中先暂停点阵重绘，把主线程帧时间留给滚动
+      const scrolling = document.documentElement.dataset.smoothScrolling !== undefined
+      if (!scrolling && now - lastFrameAt >= 1000 / FPS) {
         draw(now)
         lastFrameAt = now
       }

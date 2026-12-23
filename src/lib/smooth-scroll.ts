@@ -8,7 +8,7 @@
  */
 
 /** 阻尼时间常数（毫秒）：越大越迟滞、惯性越久，越小越跟手 */
-const TAU = 130
+const TAU = 100
 /** 单帧最多推进的时间（毫秒）：切走标签页再回来时不至于瞬移 */
 const MAX_FRAME_MS = 48
 /** 剩余距离小于该值（px）时直接落位并结束动画 */
@@ -53,6 +53,7 @@ export function initSmoothScroll(): void {
     cancelAnimationFrame(rafId)
     // 恢复页面原本的 scroll-behavior，避免影响目录跳转等平滑滚动
     root.style.scrollBehavior = savedScrollBehavior
+    delete root.dataset.smoothScrolling
   }
 
   const tick = (now: number) => {
@@ -86,6 +87,8 @@ export function initSmoothScroll(): void {
   const start = () => {
     if (animating) return
     animating = true
+    // 标记滚动中：首页点阵等常驻主线程动画可据此让出帧时间，避免与阻尼滚动互抢导致掉帧
+    root.dataset.smoothScrolling = ''
     savedScrollBehavior = root.style.scrollBehavior
     // 逐帧写入必须避开全局的 scroll-behavior: smooth，否则每次写入都会互相打架
     root.style.scrollBehavior = 'auto'
