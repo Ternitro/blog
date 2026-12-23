@@ -12,7 +12,8 @@ export const getStaticPaths = (async () => {
   const entries = await getPublishedEntries()
   return entries.map((entry) => ({
     params: { slug: entry.id },
-    props: { source: sources[`/src/content/blogs/${entry.id}.md`] ?? '' },
+    // entry.id 可能是自定义 slug，原文按真实文件路径取，避免改 slug 后找不到文件
+    props: { source: sources[`/${entry.filePath}`] ?? sources[`/src/content/blogs/${entry.id}.md`] ?? '' },
   }))
 }) satisfies GetStaticPaths
 

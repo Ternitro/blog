@@ -76,7 +76,7 @@ if (SERVER_STATUS.enabled) {
 
     {heat && <WritingHeatmap client:idle posts={heatPosts} today={today} />}
 
-    <ProgressStats client:visible />
+    <ProgressStats client:idle />
 
     <section class="recent-writing" aria-labelledby="recent-writing-title">
       <header class="home-section-header">
@@ -105,7 +105,7 @@ if (SERVER_STATUS.enabled) {
                   )}
                 </p>
               </div>
-              <time class="recent-writing__date" datetime={post.pubDate}>
+              <time class="recent-writing__date" datetime={post.pubDate} data-pubdate={post.pubDate}>
                 {post.relative}
               </time>
             </li>
@@ -119,3 +119,19 @@ if (SERVER_STATUS.enabled) {
     {SERVER_STATUS.enabled && <ServerStatus client:visible initial={serverOverview} />}
   </div>
 </BaseLayout>
+
+<script>
+  import { formatRelativeDate } from '~/lib/format'
+
+  // 近期笔墨的「今天 / 昨天 / N 天前」在浏览器里按当前时间重算，避免静态构建后日期写死
+  const nodes = Array.from(document.querySelectorAll<HTMLTimeElement>('time[data-pubdate]'))
+  const refreshRelativeDates = () => {
+    const now = new Date()
+    for (const node of nodes) {
+      const iso = node.dataset.pubdate
+      if (iso) node.textContent = formatRelativeDate(iso, now)
+    }
+  }
+  refreshRelativeDates()
+  window.setInterval(refreshRelativeDates, 30_000)
+</script>

@@ -328,11 +328,12 @@ export const SYNTAX_ENTRIES: SyntaxEntry[] = [
     category: '文章属性',
     description: '文章最开头的 YAML 区域保存标题、日期、分类、标签等元信息。',
     source:
-      '---\ntitle: 我的新文章\ndescription: 一句话摘要\npubDate: 2026-12-21\ncategory: [技术, 前端]\ntags:\n  - Astro\n  - SolidJS\ncover: /covers/default.svg\ncoverAlt: 封面替代文本\ndraft: false\ntoc: true\npinned: false\n---',
+      '---\ntitle: 我的新文章\ndescription: 一句话摘要\nslug: my-new-post\npubDate: 2026-12-21 09:30\ncategory: [技术, 前端]\ntags:\n  - Astro\n  - SolidJS\ncover: /covers/default.svg\ncoverAlt: 封面替代文本\ndraft: false\ntoc: true\npinned: false\n---',
     notes: [
       '在「文章属性」面板里修改最方便；也可以在源码里直接编辑，未知字段会被保留。',
       'category 支持 技术/前端 或 [技术, 前端] 多级分类；pinned: true 或数字权重可置顶。',
-      'pubDate 使用 YYYY-MM-DD；draft: true 时文章不会进入构建、RSS 与搜索；toc: false 时文章页不显示目录。',
+      'pubDate 支持 YYYY-MM-DD 或 YYYY-MM-DD HH:mm（按北京时间，精确到分钟决定排序）；slug 可自定义文章链接 /blogs/<slug>/。',
+      'draft: true 时文章不会进入构建、RSS 与搜索；toc: false 时文章页不显示目录。',
     ],
   },
 ]

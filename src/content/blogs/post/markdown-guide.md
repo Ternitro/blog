@@ -11,7 +11,7 @@ toc: true
 
 ## 文章放在哪里
 
-每篇文章是 `src/content/blogs/` 下的一个 `.md` 文件，**文件名就是文章网址的 slug**。例如 `src/content/blogs/hello-world.md` 对应 `/blogs/hello-world/`，同时构建时还会输出原文端点 `/blogs/hello-world.md`。
+每篇文章是 `src/content/blogs/` 下的一个 `.md` 文件，默认用文件路径作为文章网址的 slug（例如 `src/content/blogs/hello-world.md` 对应 `/blogs/hello-world/`），同时在 frontmatter 里写 `slug: hello-world` 可以自定义链接，避免中文或很长的文件路径出现在网址里。构建时还会输出原文端点 `/blogs/<slug>.md`。
 
 文章开头的 frontmatter 会按 `src/content.config.ts` 的 Schema 校验，字段类型写错或缺少必填字段会直接让构建失败。也可以在浏览器打开写作台 `/editor/` 编写与实时预览，再把下载的 `.md` 文件放进 `src/content/blogs/`。
 
@@ -21,8 +21,9 @@ toc: true
 ---
 title: 文章标题
 description: 一句话摘要，显示在列表与 RSS 里
-pubDate: 2026-12-20
-lastModDate: 2026-12-28
+slug: markdown-guide
+pubDate: 2026-12-20 09:30
+lastModDate: 2026-12-28 18:00
 category: [指南, 写作]
 tags: [Markdown, 教程, Shoka]
 cover: /covers/markdown.svg
@@ -37,8 +38,9 @@ pinned: 1
 | :-------------- | :----------------: | :--: | :------------: | :----------------------------------------------------- |
 | `title`       |       string       |  是  |       —       | 文章标题                                               |
 | `description` |       string       |  否  |     `''`     | 摘要，用于列表、SEO、RSS 与搜索                        |
-| `pubDate`     |        date        |  是  |       —       | 发布日期，写 `YYYY-MM-DD`                            |
-| `lastModDate` |        date        |  否  | 同 `pubDate` | 最后修改日期                                           |
+| `slug`        |       string       |  否  | 文件路径对应 slug | 自定义文章链接 `/blogs/<slug>/`，只能含字母、数字、`-`、`_`、`/` |
+| `pubDate`     |        date        |  是  |       —       | 发布时间，`YYYY-MM-DD` 或 `YYYY-MM-DD HH:mm`（北京时间，精确到分钟决定排序） |
+| `lastModDate` |        date        |  否  | 同 `pubDate` | 最后修改时间，写法同 `pubDate`                         |
 | `category`    | string \| string[] |  否  |    `随笔`    | 分类；`技术/前端` 与 `[技术, 前端]` 等价，支持多级 |
 | `tags`        |      string[]      |  否  |     `[]`     | 标签                                                   |
 | `cover`       |       string       |  否  |       —       | 封面路径，写 `public/` 下的 `/...` 或完整网址      |

@@ -1,6 +1,14 @@
 import { getCollection, type CollectionEntry } from 'astro:content'
 import { PROFILE, withBase } from '~/config'
-import { countWords, formatCnDate, formatDotDate, formatRelativeDate, formatShortDate, readingMinutes } from './format'
+import {
+  countWords,
+  formatCnDateTime,
+  formatDotDate,
+  formatRelativeDate,
+  formatShortDate,
+  readingMinutes,
+  siteYear,
+} from './format'
 
 export type BlogEntry = CollectionEntry<'blogs'>
 
@@ -114,7 +122,7 @@ export function toPostCard(entry: BlogEntry, now = new Date()): PostCard {
     categoryPath: categories.join('/'),
     tags: data.tags,
     pubDate: data.pubDate.toISOString(),
-    pubDateLabel: formatCnDate(data.pubDate),
+    pubDateLabel: formatCnDateTime(data.pubDate),
     dateShort: formatShortDate(data.pubDate),
     dateDot: formatDotDate(data.pubDate),
     relative: formatRelativeDate(data.pubDate, now),
@@ -214,7 +222,7 @@ export function categoryPathsOf(cards: PostCard[]): string[] {
 export function groupByYear(cards: PostCard[]) {
   const map = new Map<number, PostCard[]>()
   for (const card of cards) {
-    const year = new Date(card.pubDate).getUTCFullYear()
+    const year = siteYear(card.pubDate)
     ;(map.get(year) ?? map.set(year, []).get(year)!).push(card)
   }
   return [...map.entries()].sort((a, b) => b[0] - a[0]).map(([year, items]) => ({ year, items }))

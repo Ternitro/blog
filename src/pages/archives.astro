@@ -2,7 +2,7 @@
 import BaseLayout from '~/layouts/BaseLayout.astro'
 import { getPostCards, groupByYear } from '~/lib/posts'
 import { categoryColor } from '~/lib/category-colors'
-import { pad2 } from '~/lib/format'
+import { formatMonthDay } from '~/lib/format'
 import { withBase } from '~/config'
 
 const groups = groupByYear(await getPostCards())
@@ -26,8 +26,7 @@ const groups = groupByYear(await getPostCards())
           <ol class="archive-year__posts">
             {group.items.map((post) => {
               const color = categoryColor(post.categoryPath)
-              const date = new Date(post.pubDate)
-              const monthDay = `${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
+              const monthDay = formatMonthDay(post.pubDate)
               return (
                 <li
                   class="archive-post"

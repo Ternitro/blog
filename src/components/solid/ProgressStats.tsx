@@ -8,16 +8,24 @@ interface Stats {
   todayRaw: number
 }
 
+/** 站点时区偏移：Asia/Shanghai（UTC+8，无夏令时） */
+const SITE_UTC_OFFSET_MS = 8 * 60 * 60 * 1000
+const DAY_MS = 86_400_000
+
 function getStats(): Stats {
-  const now = new Date()
-  const yearStart = new Date(now.getFullYear(), 0, 1)
-  const nextYear = new Date(now.getFullYear() + 1, 0, 1)
-  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
-  const yearRaw = ((now.getTime() - yearStart.getTime()) / (nextYear.getTime() - yearStart.getTime())) * 100
-  const todayRaw = ((now.getTime() - dayStart.getTime()) / (dayEnd.getTime() - dayStart.getTime())) * 100
+  // 统一按北京时间的墙上时间计算：构建机（常见为 UTC）与访客浏览器时区不同也不会算错
+  const siteNow = new Date(Date.now() + SITE_UTC_OFFSET_MS)
+  const year = siteNow.getUTCFullYear()
+  const month = siteNow.getUTCMonth()
+  const date = siteNow.getUTCDate()
+  const yearStart = Date.UTC(year, 0, 1)
+  const nextYear = Date.UTC(year + 1, 0, 1)
+  const dayStart = Date.UTC(year, month, date)
+  const nowMs = siteNow.getTime()
+  const yearRaw = ((nowMs - yearStart) / (nextYear - yearStart)) * 100
+  const todayRaw = ((nowMs - dayStart) / DAY_MS) * 100
   return {
-    dayOfYear: Math.floor((dayStart.getTime() - yearStart.getTime()) / 86_400_000) + 1,
+    dayOfYear: Math.floor((dayStart - yearStart) / DAY_MS) + 1,
     year: Math.round(yearRaw),
     today: Math.round(todayRaw),
     yearRaw,

@@ -1716,7 +1716,7 @@
   opacity: 1;
 }
 
-/* 横排卡片（歌单样式）：左封面渐隐、右信息与操作按钮，两列排布 */
+/* 横排卡片（歌单样式）：左封面渐隐、右信息与操作按钮 */
 .markdown-content .shoka-showcase__card--row {
   display: grid;
   grid-template-columns: 7.75rem minmax(0, 1fr);
@@ -1767,6 +1767,10 @@
   justify-content: center;
   min-width: 0;
   padding: 0.875rem 0.875rem 0.875rem 0.25rem;
+}
+/* 横排卡片的操作按钮统一靠卡片右下角对齐 */
+.markdown-content .shoka-showcase__card--row .shoka-showcase__actions {
+  justify-content: flex-end;
 }
 .markdown-content .shoka-showcase__meta-line {
   display: flex;

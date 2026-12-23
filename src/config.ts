@@ -201,7 +201,7 @@ export const SITE_FEATURES = {
 export const SERVER_STATUS = {
   enabled: true,
   /** 浏览器端同源请求路径：本地开发由 Vite 代理，线上由博客站点 nginx 反代到 API（127.0.0.1:7777） */
-  path: '/api/server-overview',
+  path: '/api/v1/system/overview',
   /** 构建时快照与同源代理不可用时的兜底地址 */
   endpoint: 'https://api.iiieta.cn/api/v1/system/overview',
   /** 自动刷新间隔（毫秒） */

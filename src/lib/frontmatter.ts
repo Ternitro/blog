@@ -140,7 +140,7 @@ function entriesOf(source: string) {
 }
 
 function normalizeDate(value: string) {
-  const match = /^(\d{4}-\d{2}-\d{2})/.exec(value.trim())
+  const match = /^(\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?)?)/.exec(value.trim())
   return match ? match[1] : value.trim()
 }
 
