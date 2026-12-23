@@ -202,14 +202,15 @@
 .expressive-code figure.frame {
   margin: 0;
 }
-/* 隐藏代码块的横向滚动条：保留横向滚动能力，但不显示原生滚动条 */
-.expressive-code pre,
+/* 隐藏代码块的横向滚动条：保留横向滚动能力，但不显示原生滚动条
+   注意：Expressive Code 会给内部元素套 `all: revert`，此处必须用更高优先级压过它 */
+.expressive-code figure.frame > pre,
 .markdown-content pre {
-  scrollbar-width: none;
+  scrollbar-width: none !important;
 }
-.expressive-code pre::-webkit-scrollbar,
+.expressive-code figure.frame > pre::-webkit-scrollbar,
 .markdown-content pre::-webkit-scrollbar {
-  display: none;
+  display: none !important;
 }
 .expressive-code figcaption {
   font-family: var(--font-mono);

@@ -122,8 +122,8 @@ export function initSmoothScroll(): void {
   }
 
   const onWheel = (event: WheelEvent) => {
-    // 手势缩放、已被其他逻辑处理的事件：放行
-    if (event.ctrlKey || event.defaultPrevented) return
+    // 手势缩放、按住 Shift 的横向滚动（代码块 / 表格等）、已被其他逻辑处理的事件：放行
+    if (event.ctrlKey || event.shiftKey || event.defaultPrevented) return
     // 横向为主的滚动：不介入
     if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
     // 页面被锁定滚动（搜索弹窗 / 写作台打开）或本身不可滚动：放行
