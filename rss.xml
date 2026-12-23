@@ -1025,7 +1025,7 @@ data
 &lt;li&gt;&lt;code&gt;src/data/projects.ts&lt;/code&gt;：项目页的分组与卡片，追加对象即可&lt;/li&gt;
 &lt;li&gt;&lt;code&gt;src/data/friends.ts&lt;/code&gt;：友链分组、卡片与申请模板文字 &lt;code&gt;FRIEND_APPLY_INFO&lt;/code&gt;&lt;/li&gt;
 &lt;li&gt;&lt;code&gt;public/Avatar.webp&lt;/code&gt;、&lt;code&gt;public/favicon.svg&lt;/code&gt;、&lt;code&gt;public/covers/&lt;/code&gt;：头像、站点图标与封面，替换成自己的图片&lt;/li&gt;
-&lt;li&gt;&lt;code&gt;public/fonts/&lt;/code&gt;：站内字体；修改文案后可用 &lt;code&gt;pnpm fonts:subset&lt;/code&gt; 按 &lt;code&gt;src/&lt;/code&gt; 实际用字重新子集化标题字体（需要 &lt;code&gt;fonttools&lt;/code&gt;、&lt;code&gt;brotli&lt;/code&gt;）&lt;/li&gt;
+&lt;li&gt;&lt;code&gt;public/fonts/&lt;/code&gt;：站内字体（Inter 拉丁、Maple Mono、标题思源宋体 &lt;code&gt;NotoSerifSC-Regular.woff2&lt;/code&gt; 简中单文件），直接替换同名文件即可更换字体&lt;/li&gt;
 &lt;li&gt;&lt;code&gt;pnpm assets:generate&lt;/code&gt; 会重新生成演示用 SVG 资产并&lt;strong&gt;覆盖同名文件&lt;/strong&gt;，替换过自己的素材后不要再运行&lt;/li&gt;
 &lt;/ul&gt;
 &lt;h2 id=&quot;写作台&quot;&gt;写作台&lt;/h2&gt;

@@ -171,7 +171,7 @@ items: [
 - `src/data/projects.ts`：项目页的分组与卡片，追加对象即可
 - `src/data/friends.ts`：友链分组、卡片与申请模板文字 `FRIEND_APPLY_INFO`
 - `public/Avatar.webp`、`public/favicon.svg`、`public/covers/`：头像、站点图标与封面，替换成自己的图片
-- `public/fonts/`：站内字体；修改文案后可用 `pnpm fonts:subset` 按 `src/` 实际用字重新子集化标题字体（需要 `fonttools`、`brotli`）
+- `public/fonts/`：站内字体（Inter 拉丁、Maple Mono、标题思源宋体 `NotoSerifSC-Regular.woff2` 简中单文件），直接替换同名文件即可更换字体
 - `pnpm assets:generate` 会重新生成演示用 SVG 资产并**覆盖同名文件**，替换过自己的素材后不要再运行
 
 ## 写作台
