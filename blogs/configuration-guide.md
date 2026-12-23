@@ -1,7 +1,9 @@
 ---
 title: 配置与部署指南
 description: 从模板变成自己的博客：站点身份、导航、配色、页脚、评论、公告、统计、内容集合与演示资产，以及部署到 GitHub Pages 等静态托管的步骤。
+slug: configuration-guide
 pubDate: 2026-12-19
+category: [技术, 主题]
 tags: [主题开发]
 cover: /covers/deploy.svg
 coverAlt: 配置与部署指南封面

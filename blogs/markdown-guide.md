@@ -1,7 +1,9 @@
 ---
 title: Markdown 写作指南
 description: 这座博客支持的 Markdown 写法：文章属性、基础排版、代码与公式、提醒块、折叠块、标签卡、练习题、图表、音视频、卡片墙与数据统计条。
+slug: markdown-guide
 pubDate: 2026-12-20
+category: [技术, 写作]
 tags: [主题开发]
 cover: /covers/markdown.svg
 coverAlt: Markdown 写作指南封面
