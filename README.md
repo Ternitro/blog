@@ -68,8 +68,7 @@ pnpm preview
 ├── .github/                  # CI、GitHub Pages 部署工作流与协作模板
 ├── public/                   # 静态资源：头像、favicon、封面、字体、robots.txt、CNAME
 ├── scripts/
-│   ├── gen-assets.mjs        # 生成演示用 SVG 资产（头像、图标、封面）
-│   └── subset-font.py        # 按实际用字子集化标题字体
+│   └── gen-assets.mjs        # 生成演示用 SVG 资产（头像、图标、封面）
 ├── src/
 │   ├── components/
 │   │   ├── astro/            # 静态 Astro 组件（Footer、Icon）
@@ -293,7 +292,6 @@ pnpm build
 | `pnpm format` | 用 Prettier 格式化全部代码 |
 | `pnpm format:check` | 检查格式是否符合规范（CI 使用） |
 | `pnpm assets:generate` | 重新生成演示用 SVG 资产（会覆盖同名文件） |
-| `pnpm fonts:subset` | 按 `src/` 实际用字重新子集化标题字体（需 `fonttools`、`brotli`） |
 
 ## 协议与许可
 

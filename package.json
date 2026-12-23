@@ -38,8 +38,7 @@
     "check": "astro check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "assets:generate": "node scripts/gen-assets.mjs",
-    "fonts:subset": "python scripts/subset-font.py"
+    "assets:generate": "node scripts/gen-assets.mjs"
   },
   "dependencies": {
     "@antv/infographic": "^0.2.20",

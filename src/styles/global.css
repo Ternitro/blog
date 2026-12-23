@@ -21,11 +21,11 @@
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
     U+2122, U+2190-21FF, U+2212, U+2215, U+2200-22FF, U+FEFF, U+FFFD;
 }
-/* 标题用思源宋体，按站点用字子集化（约 250KB）；完整字库在 scripts/fonts/，
-   新增内容后运行 `pnpm fonts:subset` 重新生成；未覆盖字符回退到系统宋体。 */
+/* 标题用思源宋体（Noto Serif SC 简中单文件，7946 字形 / 约 1.5MB，含拉丁与常用标点），
+   全量常用字不再子集化，新增内容不会缺字。 */
 @font-face {
-  font-family: 'SourceHanSerifCN-Regular';
-  src: url('/fonts/SourceHanSerifCN-Regular.woff2') format('woff2');
+  font-family: 'Noto Serif SC';
+  src: url('/fonts/NotoSerifSC-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -42,7 +42,7 @@
   --c-scrollbar-hover: #bbb;
   --c-body: #374151;
   --link-underline: color-mix(in srgb, var(--c-text) 30%, transparent);
-  --font-heading: 'SourceHanSerifCN-Regular', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Songti SC', 'SimSun', serif;
+  --font-heading: 'Noto Serif SC', 'Source Han Serif SC', 'Noto Serif CJK SC', 'Songti SC', 'SimSun', serif;
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
   --font-mono: 'Maple Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --site-gutter: 28px;
