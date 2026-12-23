@@ -191,6 +191,8 @@ export const SITE_FEATURES = {
   homeBackground: true,
   /** 首页顶栏的点阵背景开关按钮：只在背景开启时有意义；设为 false 则隐藏按钮、背景固定显示 */
   homeBackgroundToggle: true,
+  /** 鼠标滚轮阻尼滚动（原生实现，无依赖）；设为 false 恢复浏览器原生滚动 */
+  smoothScroll: true,
 }
 
 /**

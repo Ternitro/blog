@@ -41,6 +41,7 @@ const umamiEnabled = umami.enabled && Boolean(umami.websiteId && umami.scriptUrl
   lang={SITE.lang}
   data-announcement-key={ANNOUNCEMENT.dismissible ? `melancholy:announcement:${ANNOUNCEMENT.id}` : undefined}
   data-home-bg-toggle={SITE_FEATURES.homeBackground && SITE_FEATURES.homeBackgroundToggle ? '' : undefined}
+  data-smooth-scroll={SITE_FEATURES.smoothScroll ? '' : undefined}
 >
   <head>
     <meta charset="utf-8" />
@@ -125,6 +126,12 @@ const umamiEnabled = umami.enabled && Boolean(umami.websiteId && umami.scriptUrl
     </main>
 
     <Footer />
+
+    {/* 滚轮阻尼：纯原生实现，见 src/lib/smooth-scroll.ts */}
+    <script>
+      import { initSmoothScroll } from '~/lib/smooth-scroll'
+      if (document.documentElement.dataset.smoothScroll !== undefined) initSmoothScroll()
+    </script>
 
     {/* 指针操作时不显示键盘焦点环，键盘操作时恢复 */}
     <script is:inline>
