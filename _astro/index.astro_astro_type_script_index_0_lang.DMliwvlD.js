@@ -1,0 +1,1 @@
+import{n as e}from"./format.B0Vz3IuC.js";var t=Array.from(document.querySelectorAll(`time[data-pubdate]`)),n=()=>{let n=new Date;for(let r of t){let t=r.dataset.pubdate;t&&(r.textContent=e(t,n))}};n(),window.setInterval(n,3e4);
