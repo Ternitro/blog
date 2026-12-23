@@ -124,7 +124,7 @@ cover: /covers/default.svg
 正文从二级标题开始……
 ```
 
-正文支持 GFM、`$...$` / `$$...$$` 数学公式、代码高亮、Mermaid / Infographic、提醒块、折叠块、标签卡、练习题、音视频、封面卡片墙 / 横排卡片（歌单样式，点击查看详情）与数据统计条等，完整写法与示例见站内文章 [Markdown 写作指南](./src/content/blogs/markdown-guide.md)。
+正文支持 GFM、`$...$` / `$$...$$` 数学公式、代码高亮、Mermaid / Infographic、提醒块、折叠块、标签卡、练习题、音视频、封面卡片墙 / 横排卡片（歌单样式，点击查看详情）与数据统计条等，完整写法与示例见站内文章 [Markdown 写作指南](./src/content/blogs/post/markdown-guide.md)。
 
 其他内容：
 
@@ -156,7 +156,7 @@ cover: /covers/default.svg
 
 站内根路径通过 `withBase()` 自动补上 `SITE.base`，正文 Markdown 里的站内链接与图片由构建插件统一处理；改仓库名或换域名时同步修改 `SITE.website` 与 `SITE.base`（两者路径一致）即可，RSS、搜索索引、canonical 与 sitemap 会一起更新。
 
-配置的详细字段、Giscus 与 Umami 开启步骤见站内文章 [配置与部署指南](./src/content/blogs/configuration-guide.md)。
+配置的详细字段、Giscus 与 Umami 开启步骤见站内文章 [配置与部署指南](./src/content/blogs/post/configuration-guide.md)。
 
 ## 上线前替换清单
 

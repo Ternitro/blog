@@ -1,7 +1,9 @@
 ---
 title: 博客特点与功能一览
 description: Melancholy 主题模板能做什么：静态生成、交互岛屿、全文搜索、写作台、Markdown 扩展、主题配色与部署能力。
+slug: blog-features
 pubDate: 2026-12-21
+category: [技术, 主题]
 tags: [主题开发]
 cover: /covers/astro-solid.svg
 coverAlt: Melancholy 主题功能一览封面
