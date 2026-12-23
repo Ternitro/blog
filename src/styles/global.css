@@ -1020,6 +1020,7 @@ header.nav-bar .nav-dropdown--more .nav-dropdown__panel {
 }
 .search-result-item[aria-selected='true'],
 .search-result-item:hover {
+  border-radius: 0 6px 6px 0;
   background: color-mix(in srgb, var(--c-text) 10%, var(--c-bg));
   box-shadow: inset 3px 0 var(--accent);
 }
