@@ -79,6 +79,15 @@ export default function BlogBrowser(props: { posts: PostCard[]; pageSize: number
       return inCategory && selected.every((tag) => post.tags.includes(tag))
     })
   })
+  const categorySegments = createMemo(() =>
+    category()
+      .split('/')
+      .map((name, index, list) => ({
+        name,
+        path: list.slice(0, index + 1).join('/'),
+        current: index === list.length - 1,
+      })),
+  )
   const total = () => filtered().length
   const pageCount = () => Math.max(1, Math.ceil(total() / props.pageSize))
   const currentPage = () => Math.min(Math.max(1, page()), pageCount())
@@ -154,8 +163,38 @@ export default function BlogBrowser(props: { posts: PostCard[]; pageSize: number
 
       <Show when={category()} fallback={<h1 class="sr-only">文章</h1>}>
         <header class="blog-category-header">
-          <p class="blog-category-kicker">分类</p>
-          <h1>{category().split('/').join(' / ')}</h1>
+          <p class="blog-category-kicker">
+            <a href={withBase('/categories/')}>分类</a>
+          </p>
+          <h1 class="blog-category-path">
+            <For each={categorySegments()}>
+              {(segment, index) => (
+                <>
+                  {index() > 0 && (
+                    <span class="blog-category-sep" aria-hidden="true">
+                      {' / '}
+                    </span>
+                  )}
+                  {segment.current ? (
+                    <span aria-current="page">{segment.name}</span>
+                  ) : (
+                    <a
+                      href={withBase(`/blogs/?category=${encodeURIComponent(segment.path)}`)}
+                      onClick={(event) => {
+                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                          return
+                        }
+                        event.preventDefault()
+                        chooseCategory(segment.path)
+                      }}
+                    >
+                      {segment.name}
+                    </a>
+                  )}
+                </>
+              )}
+            </For>
+          </h1>
           <p class="blog-category-count">共 {total()} 篇文章</p>
         </header>
       </Show>
