@@ -412,6 +412,20 @@ export default function SiteNav(props: NavProps) {
                       <Show when={kind === 'blogs'}>
                         <div class="nav-dropdown__categories">
                           <div class="nav-dropdown__category-list">
+                            <div class="nav-dropdown__category nav-dropdown__category--all">
+                              <a class="nav-dropdown__category-link" href={withBase('/categories/')}>
+                                <span class="nav-dropdown__category-chevron" aria-hidden="true">
+                                  <svg viewBox="0 0 12 12" width="11" height="11">
+                                    <path
+                                      d="M2 2.5h3.2v3.2H2zM6.8 2.5H10v3.2H6.8zM2 6.3h3.2v3.2H2zM6.8 6.3H10v3.2H6.8z"
+                                      fill="currentColor"
+                                    />
+                                  </svg>
+                                </span>
+                                <span class="nav-dropdown__category-name">全部分类</span>
+                                <span class="nav-dropdown__category-count">{props.categories.length}</span>
+                              </a>
+                            </div>
                             <For each={visibleCategories()}>
                               {(cat) => {
                                 const isExpanded = () => expandedCats().has(cat.fullPath)
