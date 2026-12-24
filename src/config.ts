@@ -184,9 +184,9 @@ export const PROFILE = {
 
 export const SITE_FEATURES = {
   /** 文稿列表每页篇数 */
-  pageSize: 8,
+  pageSize: 10,
   /** 首页「近期笔墨」条数 */
-  recentWriting: 5,
+  recentWriting: 7,
   /** 首页点阵背景：false 时首页也不显示背景 */
   homeBackground: true,
   /** 首页顶栏的点阵背景开关按钮：只在背景开启时有意义；设为 false 则隐藏按钮、背景固定显示 */
