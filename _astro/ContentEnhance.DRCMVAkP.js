@@ -1,0 +1,1 @@
+import{b as e}from"./solid.CgJVjq31.js";import{t}from"./enhance-content.Dg44hMBS.js";function n(){return e(()=>{let e=document.querySelector(`.post-content, .interest-article`);requestAnimationFrame(()=>t(e))}),null}export{n as default};
