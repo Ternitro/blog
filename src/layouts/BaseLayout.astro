@@ -1,7 +1,7 @@
 ---
 import katexCssUrl from 'katex/dist/katex.min.css?url'
 import '~/styles/global.css'
-import { SITE, SITE_FEATURES, AUTHOR_LINKS, ANNOUNCEMENT, ANALYTICS, withBase, stripBase, absoluteUrl } from '~/config'
+import { SITE, SITE_FEATURES, AUTHOR_LINKS, ANNOUNCEMENT, ANALYTICS, ACCENT_PALETTES, withBase, stripBase, absoluteUrl } from '~/config'
 import { getPostCards, buildCategoryTree, flattenCategories, getInterests } from '~/lib/posts'
 import SiteNav from '~/components/solid/SiteNav'
 import Footer from '~/components/astro/Footer.astro'
@@ -42,6 +42,8 @@ const umamiEnabled = umami.enabled && Boolean(umami.websiteId && umami.scriptUrl
   data-announcement-key={ANNOUNCEMENT.dismissible ? `melancholy:announcement:${ANNOUNCEMENT.id}` : undefined}
   data-home-bg-toggle={SITE_FEATURES.homeBackground && SITE_FEATURES.homeBackgroundToggle ? '' : undefined}
   data-smooth-scroll={SITE_FEATURES.smoothScroll ? '' : undefined}
+  data-accent-palette={ACCENT_PALETTES[0].id}
+  data-accent-ids={ACCENT_PALETTES.map((item) => item.id).join(',')}
 >
   <head>
     <meta charset="utf-8" />
@@ -94,7 +96,14 @@ const umamiEnabled = umami.enabled && Boolean(umami.websiteId && umami.scriptUrl
           var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
           if (dark) root.classList.add('dark')
           var accent = localStorage.getItem('accent')
-          if (accent && accent !== 'rose') root.dataset.accentPalette = accent
+          var ids = (root.dataset.accentIds || '').split(',')
+          if (accent && ids.indexOf(accent) >= 0) {
+            root.dataset.accentPalette = accent
+          } else {
+            if (accent) localStorage.removeItem('accent')
+            if (ids[0]) root.dataset.accentPalette = ids[0]
+          }
+          delete root.dataset.accentIds
           if ('homeBgToggle' in root.dataset && localStorage.getItem('home-bg') === 'off') {
             root.dataset.homeBg = 'off'
           }

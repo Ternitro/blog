@@ -155,9 +155,9 @@ export const NAV_ITEMS: {
   { key: 'more', label: '更多', href: withBase('/friends/'), dropdown: 'more' },
 ]
 
-export type AccentId = 'rose' | 'violet' | 'purple' | 'blue' | 'green'
+export type AccentId = 'purple' | 'violet' | 'green'
 
-/** 五套点缀配色：色板值与 CSS 中的 [data-accent-palette] 一一对应 */
+/** 点缀配色：色板值与 CSS 中的 [data-accent-palette] 一一对应；第一项为默认配色 */
 export const ACCENT_PALETTES: {
   id: AccentId
   name: string
@@ -226,7 +226,7 @@ export const HEALTH_DATA: {
   refreshMs: number
 } = {
   enabled: true,
-  path: '/mihealth/overview',
+  path: '/mihealth/api/overview',
   endpoint: '',
   refreshMs: 5 * 60_000,
 }

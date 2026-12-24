@@ -51,9 +51,10 @@
   --blog-prose-width: var(--blog-shell-width);
   --blog-reading-size: 1.0625rem;
   --enter-step: 60ms;
-  --accent: #ad526c;
-  --accent-soft: #c98299;
-  --accent-swatch: #ad526c;
+  /* 默认点缀色 = config.ts 里 ACCENT_PALETTES 的第一项（深紫） */
+  --accent: #3a1b74;
+  --accent-soft: color-mix(in srgb, #3a1b74 72%, #fff);
+  --accent-swatch: #3a1b74;
 }
 @media (max-width: 600px) {
   :root {
@@ -73,9 +74,9 @@
   --c-scrollbar: #222;
   --c-scrollbar-hover: #444;
   --c-body: #e5e7eb;
-  --accent: #e7a1b5;
-  --accent-soft: color-mix(in srgb, #d58ba3 82%, #fff 18%);
-  --accent-swatch: #ad526c;
+  --accent: #a987e8;
+  --accent-soft: #a987e8;
+  --accent-swatch: #3a1b74;
 }
 :root[data-accent-palette='violet'] {
   --accent: #665477;

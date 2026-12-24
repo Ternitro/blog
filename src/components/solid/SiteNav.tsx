@@ -40,7 +40,7 @@ export default function SiteNav(props: NavProps) {
   const [panelLeft, setPanelLeft] = createSignal(0)
   const [previewCat, setPreviewCat] = createSignal(0)
   const [accentOpen, setAccentOpen] = createSignal(false)
-  const [palette, setPalette] = createSignal<AccentId>('rose')
+  const [palette, setPalette] = createSignal<AccentId>(ACCENT_PALETTES[0].id)
   const [dark, setDark] = createSignal(false)
   const [hidden, setHidden] = createSignal(false)
   const [searchOpen, setSearchOpen] = createSignal(false)
@@ -82,7 +82,7 @@ export default function SiteNav(props: NavProps) {
   const indicatorKey = () => pendingKey() ?? activeKey()
   const pinned = () => Boolean(openMenu()) || accentOpen() || searchOpen()
 
-  const accentName = () => ACCENT_PALETTES.find((item) => item.id === palette())?.name ?? '原粉'
+  const accentName = () => ACCENT_PALETTES.find((item) => item.id === palette())?.name ?? ACCENT_PALETTES[0].name
 
   /* ---------- 导航指示块：当前栏目下方滑动的墨色药丸 ---------- */
   const placeIndicator = (key = indicatorKey()) => {
@@ -199,8 +199,7 @@ export default function SiteNav(props: NavProps) {
   }
 
   const chooseAccent = (id: AccentId) => {
-    if (id === 'rose') delete document.documentElement.dataset.accentPalette
-    else document.documentElement.dataset.accentPalette = id
+    document.documentElement.dataset.accentPalette = id
     try {
       localStorage.setItem('accent', id)
     } catch {
