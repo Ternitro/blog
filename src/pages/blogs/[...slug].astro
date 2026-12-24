@@ -42,7 +42,8 @@ const hasInteractiveContent = Boolean(
   MARKDOWN_FEATURES.infographic ||
   MARKDOWN_FEATURES.quiz ||
   (MARKDOWN_FEATURES.showcase && /\{%\s*showcase\b/i.test(entry.body ?? '')) ||
-  (MARKDOWN_FEATURES.media && /\{%\s*media\s+video\b|<video\b/i.test(entry.body ?? '')),
+  (MARKDOWN_FEATURES.media && /\{%\s*media\s+video\b|<video\b/i.test(entry.body ?? '')) ||
+  /!\[|<img\b/i.test(entry.body ?? ''),
 )
 // 只有正文使用 $...$ / $$...$$ 时才引入 KaTeX 样式
 const hasMath = /\$[^$\n]+\$|\$\$/.test(entry.body ?? '')
@@ -141,6 +142,23 @@ const hasMath = /\$[^$\n]+\$|\$\$/.test(entry.body ?? '')
   {hasInteractiveContent && <ContentEnhance client:idle />}
 
   <section class="post-copyright" aria-label="版权信息">
+    <svg class="post-copyright__cc" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle cx="50" cy="50" r="46.5" fill="none" stroke="currentColor" stroke-width="5.5"></circle>
+      <path
+        d="M42.3 35.3A18 18 0 1 0 42.3 64.7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="7.5"
+        stroke-linecap="round"
+      ></path>
+      <path
+        d="M78.3 35.3A18 18 0 1 0 78.3 64.7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="7.5"
+        stroke-linecap="round"
+      ></path>
+    </svg>
     <p class="post-copyright__title">{card.title}</p>
     <p>
       本文作者：<a href={withBase('/about/')}>{SITE.displayName}</a> · 发布于 {formatCnDateTime(entry.data.pubDate)}

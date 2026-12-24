@@ -266,6 +266,19 @@
 .markdown-content p > img {
   margin: 1.4em auto;
 }
+.markdown-content img.shoka-zoomable {
+  cursor: zoom-in;
+  transition:
+    filter 180ms ease,
+    opacity 180ms ease;
+}
+.markdown-content img.shoka-zoomable:hover {
+  filter: brightness(1.04);
+}
+.markdown-content img.shoka-zoomable:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
 .markdown-content figure {
   margin: 1.6em 0;
 }
@@ -1299,6 +1312,57 @@
 .dark .markdown-content .shoka-diagram__error {
   color: #f08f8f;
 }
+/* 渲染完成后的图表可点击放大：整张图都是入口，右上角常驻「放大」提示 */
+.markdown-content .shoka-diagram.is-rendered {
+  position: relative;
+  cursor: zoom-in;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+.markdown-content .shoka-diagram.is-rendered:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--c-text) 3%, var(--c-bg));
+}
+.markdown-content .shoka-diagram.is-rendered:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.markdown-content .shoka-diagram__zoom {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--c-text) 14%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--c-bg) 86%, transparent);
+  color: color-mix(in srgb, var(--c-text) 68%, var(--c-bg));
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  cursor: zoom-in;
+  opacity: 0.8;
+  backdrop-filter: blur(6px);
+  transition:
+    opacity 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+.markdown-content .shoka-diagram.is-rendered:hover .shoka-diagram__zoom,
+.markdown-content .shoka-diagram__zoom:hover,
+.markdown-content .shoka-diagram__zoom:focus-visible {
+  opacity: 1;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.markdown-content .shoka-diagram__zoom svg {
+  width: 12px;
+  height: 12px;
+}
 
 /* ---------- 链接卡片（构建时 Open Graph 预览） ---------- */
 .markdown-content a.shoka-link-embed {
@@ -2000,7 +2064,11 @@
 
 /* ---------- 卡片详情弹窗（挂在 body 下，不依赖 .markdown-content） ---------- */
 html.shoka-lightbox-open,
-html:has(.shoka-lightbox[open]) {
+html:has(.shoka-lightbox[open]),
+html.shoka-imagebox-open,
+html:has(.shoka-imagebox[open]),
+html.shoka-zoombox-open,
+html:has(.shoka-zoombox[open]) {
   overflow: hidden;
 }
 .shoka-lightbox {
@@ -2358,6 +2426,298 @@ html:has(.shoka-lightbox[open]) {
   }
 }
 
+/* ---------- 正文图片灯箱 ---------- */
+.shoka-imagebox {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  overflow: hidden;
+}
+.shoka-imagebox[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: shoka-lb-fade 0.24s ease;
+}
+.shoka-imagebox::backdrop {
+  background: rgba(0, 0, 0, 0.86);
+  backdrop-filter: blur(10px) saturate(110%);
+}
+.shoka-imagebox[open]::backdrop {
+  animation: shoka-lb-fade 0.24s ease;
+}
+.shoka-imagebox [hidden] {
+  display: none !important;
+}
+.shoka-imagebox__stage {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  padding: 3.25rem 4rem;
+  cursor: zoom-out;
+}
+.shoka-imagebox__img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100dvh - 7rem);
+  width: auto;
+  height: auto;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: 0 26px 70px -24px rgba(0, 0, 0, 0.85);
+  object-fit: contain;
+  cursor: default;
+  animation: shoka-lb-pop 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shoka-imagebox__caption {
+  max-width: 72ch;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  text-align: center;
+  cursor: default;
+}
+.shoka-imagebox__nav,
+.shoka-imagebox__close {
+  position: absolute;
+  z-index: 2;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.86);
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+.shoka-imagebox__nav {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.shoka-imagebox__nav--prev {
+  left: 1.1rem;
+}
+.shoka-imagebox__nav--next {
+  right: 1.1rem;
+}
+.shoka-imagebox__close {
+  top: 1rem;
+  right: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.shoka-imagebox__nav svg,
+.shoka-imagebox__close svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  fill: currentColor;
+}
+.shoka-imagebox__nav:hover:enabled,
+.shoka-imagebox__close:hover {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.shoka-imagebox__nav:disabled {
+  opacity: 0;
+  pointer-events: none;
+}
+.shoka-imagebox__nav:focus-visible,
+.shoka-imagebox__close:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.shoka-imagebox__pos {
+  position: absolute;
+  left: 50%;
+  bottom: 1.05rem;
+  z-index: 2;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .shoka-imagebox__stage {
+    padding: 3.5rem 0.75rem 3.25rem;
+  }
+  .shoka-imagebox__nav {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .shoka-imagebox__nav--prev {
+    left: 0.4rem;
+  }
+  .shoka-imagebox__nav--next {
+    right: 0.4rem;
+  }
+}
+
+/* ---------- 图表灯箱（Mermaid / Infographic 放大查看） ---------- */
+.shoka-zoombox {
+  width: min(78rem, 100vw - 1.5rem);
+  max-width: none;
+  height: calc(100dvh - 1.5rem);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--c-text) 12%, transparent);
+  border-radius: 16px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  overflow: hidden;
+  box-shadow: 0 32px 90px -32px rgba(0, 0, 0, 0.72);
+}
+.shoka-zoombox[open] {
+  display: flex;
+  flex-direction: column;
+  animation: shoka-lb-pop 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.shoka-zoombox::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px) saturate(120%);
+}
+.shoka-zoombox[open]::backdrop {
+  animation: shoka-lb-fade 0.3s ease;
+}
+.shoka-zoombox__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem 0.55rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-text) 10%, transparent);
+}
+.shoka-zoombox__label {
+  flex: none;
+  color: color-mix(in srgb, var(--c-text) 86%, var(--c-bg));
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.shoka-zoombox__hint {
+  min-width: 0;
+  color: color-mix(in srgb, var(--c-text) 45%, var(--c-bg));
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.shoka-zoombox__tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+.shoka-zoombox__tools button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.45rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: color-mix(in srgb, var(--c-text) 68%, var(--c-bg));
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.shoka-zoombox__tools button:hover {
+  background: color-mix(in srgb, var(--c-text) 8%, transparent);
+  color: var(--c-text);
+}
+.shoka-zoombox__tools button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.shoka-zoombox__tools button svg {
+  width: 16px;
+  height: 16px;
+}
+.shoka-zoombox__tools button[data-zb-zoom] svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.shoka-zoombox__close svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+}
+.shoka-zoombox__level {
+  min-width: 3.25rem;
+  color: color-mix(in srgb, var(--c-text) 50%, var(--c-bg));
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.shoka-zoombox__stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--c-bg);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.shoka-zoombox__stage[data-dragging] {
+  cursor: grabbing;
+}
+.shoka-zoombox__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+.shoka-zoombox__canvas > svg {
+  display: block;
+  max-width: none !important;
+}
+@media (max-width: 640px) {
+  .shoka-zoombox {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .shoka-zoombox__bar {
+    padding-left: 0.8rem;
+  }
+  .shoka-zoombox__hint {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .markdown-content .shoka-collapse__summary::before,
   .markdown-content .shoka-spoiler,
@@ -2366,7 +2726,12 @@ html:has(.shoka-lightbox[open]) {
   .markdown-content .shoka-showcase__media,
   .markdown-content .shoka-showcase__cover,
   .shoka-lightbox[open],
-  .shoka-lightbox[open]::backdrop {
+  .shoka-lightbox[open]::backdrop,
+  .shoka-imagebox[open],
+  .shoka-imagebox[open]::backdrop,
+  .shoka-imagebox__img,
+  .shoka-zoombox[open],
+  .shoka-zoombox[open]::backdrop {
     animation: none;
     transition: none;
   }

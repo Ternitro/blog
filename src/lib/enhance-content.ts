@@ -52,10 +52,12 @@ async function renderMermaid(figure: HTMLElement) {
     canvas.innerHTML = svg
     figure.classList.add('is-rendered')
     figure.classList.remove('is-error')
+    markDiagramZoomable(figure)
   } catch (error) {
     canvas.innerHTML = `<p class="shoka-diagram__error">Mermaid 渲染失败：${escapeText(error instanceof Error ? error.message : String(error))}</p>`
     figure.classList.add('is-error')
     figure.classList.remove('is-rendered')
+    clearDiagramZoomable(figure)
   }
 }
 
@@ -95,10 +97,12 @@ async function renderInfographic(figure: HTMLElement) {
     svg.querySelector(':scope > [data-element-type="background"]')?.remove()
     figure.classList.add('is-rendered')
     figure.classList.remove('is-error')
+    markDiagramZoomable(figure)
   } catch (error) {
     canvas.innerHTML = `<p class="shoka-diagram__error">Infographic 渲染失败：${escapeText(error instanceof Error ? error.message : String(error))}</p>`
     figure.classList.add('is-error')
     figure.classList.remove('is-rendered')
+    clearDiagramZoomable(figure)
   }
 }
 
@@ -107,6 +111,31 @@ function renderDiagram(figure: HTMLElement) {
   if (kind === 'mermaid') return renderMermaid(figure)
   if (kind === 'infographic') return renderInfographic(figure)
   return Promise.resolve()
+}
+
+/* ---------- 图表可放大：渲染成功后挂上按钮并允许点击打开灯箱 ---------- */
+
+function markDiagramZoomable(figure: HTMLElement) {
+  figure.tabIndex = 0
+  figure.setAttribute('role', 'button')
+  figure.setAttribute(
+    'aria-label',
+    `放大查看${figure.dataset.diagram === 'infographic' ? ' Infographic 信息图' : ' Mermaid 图表'}`,
+  )
+  if (figure.querySelector('.shoka-diagram__zoom')) return
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'shoka-diagram__zoom'
+  button.setAttribute('aria-label', '放大查看图表')
+  button.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8.6 7.4M6.5 13.5h-4v-4M2.5 13.5l4.9-4.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span>放大</span>`
+  figure.appendChild(button)
+}
+
+function clearDiagramZoomable(figure: HTMLElement) {
+  figure.removeAttribute('tabindex')
+  figure.removeAttribute('role')
+  figure.removeAttribute('aria-label')
+  figure.querySelector('.shoka-diagram__zoom')?.remove()
 }
 
 /* ==========================================================================
@@ -419,6 +448,414 @@ function stepLightbox(delta: number) {
 }
 
 /* ==========================================================================
+   正文图片灯箱：点击图片全屏预览，同篇图片可前后切换
+   ========================================================================== */
+
+let imageBoxEl: HTMLDialogElement | null = null
+let imageBoxList: HTMLImageElement[] = []
+let imageBoxIndex = 0
+let imageBoxTrigger: HTMLElement | null = null
+
+function ensureImageBox() {
+  if (imageBoxEl) return imageBoxEl
+  const dialog = document.createElement('dialog')
+  dialog.className = 'shoka-imagebox'
+  dialog.setAttribute('aria-label', '图片预览')
+  dialog.innerHTML = `
+    <figure class="shoka-imagebox__stage">
+      <img class="shoka-imagebox__img" data-ib-image alt="">
+      <figcaption class="shoka-imagebox__caption" data-ib-caption hidden></figcaption>
+    </figure>
+    <button type="button" class="shoka-imagebox__nav shoka-imagebox__nav--prev" data-ib-step="-1" aria-label="上一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LB_CHEVRON_LEFT}"></path></svg></button>
+    <button type="button" class="shoka-imagebox__nav shoka-imagebox__nav--next" data-ib-step="1" aria-label="下一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LB_CHEVRON_RIGHT}"></path></svg></button>
+    <button type="button" class="shoka-imagebox__close" data-ib-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LB_CLOSE}"></path></svg></button>
+    <span class="shoka-imagebox__pos" data-ib-pos hidden></span>
+  `
+  document.body.appendChild(dialog)
+
+  dialog.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null
+    if (!target) return
+    if (target.closest('[data-ib-close]') || target === dialog || target.classList.contains('shoka-imagebox__stage')) {
+      dialog.close()
+      return
+    }
+    const step = target.closest<HTMLElement>('[data-ib-step]')
+    if (step && !step.hasAttribute('disabled')) showImageBox(Number(step.dataset.ibStep))
+  })
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      showImageBox(-1)
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      showImageBox(1)
+    }
+  })
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('shoka-imagebox-open')
+    dialog.querySelector<HTMLImageElement>('[data-ib-image]')?.removeAttribute('src')
+    const trigger = imageBoxTrigger
+    imageBoxTrigger = null
+    if (trigger?.isConnected) trigger.focus()
+  })
+
+  imageBoxEl = dialog
+  return dialog
+}
+
+function showImageBox(delta: number) {
+  if (imageBoxList.length === 0) return
+  const next = imageBoxIndex + delta
+  if (next < 0 || next >= imageBoxList.length) return
+  imageBoxIndex = next
+  const source = imageBoxList[imageBoxIndex]!
+  const dialog = ensureImageBox()
+
+  const image = dialog.querySelector<HTMLImageElement>('[data-ib-image]')
+  if (image) {
+    const src = source.currentSrc || source.src
+    if (image.getAttribute('src') !== src) image.src = src
+    image.alt = source.alt || ''
+  }
+  const caption = dialog.querySelector<HTMLElement>('[data-ib-caption]')
+  if (caption) {
+    caption.textContent = source.alt || ''
+    caption.hidden = !source.alt
+  }
+  const multiple = imageBoxList.length > 1
+  const pos = dialog.querySelector<HTMLElement>('[data-ib-pos]')
+  if (pos) {
+    pos.textContent = multiple ? `${imageBoxIndex + 1} / ${imageBoxList.length}` : ''
+    pos.hidden = !multiple
+  }
+  const prev = dialog.querySelector<HTMLButtonElement>('[data-ib-step="-1"]')
+  const nextButton = dialog.querySelector<HTMLButtonElement>('[data-ib-step="1"]')
+  if (prev) prev.disabled = imageBoxIndex <= 0
+  if (nextButton) nextButton.disabled = imageBoxIndex >= imageBoxList.length - 1
+}
+
+function openImageBox(image: HTMLImageElement) {
+  const container = image.closest('.markdown-content, .interest-article') ?? document
+  const images = Array.from(container.querySelectorAll<HTMLImageElement>('img.shoka-zoomable'))
+  const contains = images.includes(image)
+  imageBoxList = contains ? images : [image]
+  imageBoxIndex = contains ? images.indexOf(image) : 0
+  imageBoxTrigger = image
+  const dialog = ensureImageBox()
+  if (!dialog.open) {
+    dialog.showModal()
+    document.documentElement.classList.add('shoka-imagebox-open')
+  }
+  showImageBox(0)
+}
+
+function markContentImages(root: HTMLElement) {
+  root.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
+    if (image.classList.contains('shoka-zoomable')) return
+    if (
+      image.closest(
+        '.shoka-showcase, .shoka-link-card, .shoka-link-embed, .shoka-media, .shoka-diagram, .shoka-lightbox, .shoka-imagebox',
+      )
+    ) {
+      return
+    }
+    image.classList.add('shoka-zoomable')
+    image.tabIndex = 0
+    image.setAttribute('role', 'button')
+    image.setAttribute('aria-label', `放大查看图片${image.alt ? `：${image.alt}` : ''}`)
+  })
+}
+
+/* ==========================================================================
+   图表灯箱：点击 Mermaid / Infographic 放大查看，支持滚轮缩放与拖动平移
+   ========================================================================== */
+
+let zoomBoxEl: HTMLDialogElement | null = null
+let zoomBoxStage: HTMLElement | null = null
+let zoomBoxCanvas: HTMLElement | null = null
+let zoomBoxLevel: HTMLElement | null = null
+let zoomBoxLabel: HTMLElement | null = null
+let zoomBoxTrigger: HTMLElement | null = null
+let zoomBoxSize = { width: 0, height: 0 }
+let zoomView = { scale: 1, x: 0, y: 0 }
+let zoomFit = 1
+let zoomDrag: {
+  pointerId: number
+  startX: number
+  startY: number
+  originX: number
+  originY: number
+} | null = null
+const zoomPointers = new Map<number, { x: number; y: number }>()
+let zoomPinch: { startDistance: number; startScale: number; worldX: number; worldY: number } | null = null
+
+const ZOOM_MIN = 0.15
+const ZOOM_MAX = 6
+
+function clampZoomScale(scale: number) {
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale))
+}
+
+function clampZoomView() {
+  const stage = zoomBoxStage
+  if (!stage) return
+  const maxX = stage.clientWidth - zoomBoxSize.width * zoomView.scale
+  const maxY = stage.clientHeight - zoomBoxSize.height * zoomView.scale
+  zoomView.x = Math.min(Math.max(zoomView.x, Math.min(0, maxX)), Math.max(0, maxX))
+  zoomView.y = Math.min(Math.max(zoomView.y, Math.min(0, maxY)), Math.max(0, maxY))
+}
+
+function applyZoomView() {
+  if (zoomBoxCanvas) {
+    zoomBoxCanvas.style.transform = `translate(${zoomView.x}px, ${zoomView.y}px) scale(${zoomView.scale})`
+  }
+  if (zoomBoxLevel) zoomBoxLevel.textContent = `${Math.round(zoomView.scale * 100)}%`
+}
+
+function fitZoomView() {
+  const stage = zoomBoxStage
+  if (!stage || !zoomBoxSize.width || !zoomBoxSize.height) return
+  const padding = stage.clientWidth < 640 ? 24 : 48
+  const fit = Math.min(
+    (stage.clientWidth - padding) / zoomBoxSize.width,
+    (stage.clientHeight - padding) / zoomBoxSize.height,
+  )
+  zoomFit = Math.max(ZOOM_MIN, Math.min(fit, 1))
+  zoomView = {
+    scale: zoomFit,
+    x: (stage.clientWidth - zoomBoxSize.width * zoomFit) / 2,
+    y: (stage.clientHeight - zoomBoxSize.height * zoomFit) / 2,
+  }
+  applyZoomView()
+}
+
+function zoomAtPoint(pointX: number, pointY: number, nextScale: number) {
+  const scale = clampZoomScale(nextScale)
+  if (Math.abs(scale - zoomView.scale) < 0.0001) return
+  const worldX = (pointX - zoomView.x) / zoomView.scale
+  const worldY = (pointY - zoomView.y) / zoomView.scale
+  zoomView.scale = scale
+  zoomView.x = pointX - worldX * scale
+  zoomView.y = pointY - worldY * scale
+  clampZoomView()
+  applyZoomView()
+}
+
+function ensureZoomBox() {
+  if (zoomBoxEl) return zoomBoxEl
+  const dialog = document.createElement('dialog')
+  dialog.className = 'shoka-zoombox'
+  dialog.setAttribute('aria-label', '图表预览')
+  dialog.innerHTML = `
+    <div class="shoka-zoombox__bar">
+      <span class="shoka-zoombox__label" data-zb-label>图表</span>
+      <span class="shoka-zoombox__hint">滚轮或双指缩放 · 拖动平移 · 双击放大 · Esc 关闭</span>
+      <div class="shoka-zoombox__tools">
+        <button type="button" data-zb-zoom="-1" aria-label="缩小"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9"></path></svg></button>
+        <span class="shoka-zoombox__level" data-zb-level>100%</span>
+        <button type="button" data-zb-zoom="1" aria-label="放大"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"></path></svg></button>
+        <button type="button" data-zb-reset aria-label="适应窗口">适应</button>
+        <button type="button" class="shoka-zoombox__close" data-zb-close aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${LB_CLOSE}"></path></svg></button>
+      </div>
+    </div>
+    <div class="shoka-zoombox__stage" data-zb-stage>
+      <div class="shoka-zoombox__canvas" data-zb-canvas></div>
+    </div>
+  `
+  document.body.appendChild(dialog)
+
+  const stage = dialog.querySelector<HTMLElement>('[data-zb-stage]')
+  const canvas = dialog.querySelector<HTMLElement>('[data-zb-canvas]')
+  zoomBoxStage = stage
+  zoomBoxCanvas = canvas
+  zoomBoxLevel = dialog.querySelector<HTMLElement>('[data-zb-level]')
+  zoomBoxLabel = dialog.querySelector<HTMLElement>('[data-zb-label]')
+
+  dialog.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target : null
+    if (!target) return
+    if (target.closest('[data-zb-close]') || target === dialog) {
+      dialog.close()
+      return
+    }
+    if (target.closest('[data-zb-reset]')) {
+      fitZoomView()
+      return
+    }
+    const zoomButton = target.closest<HTMLElement>('[data-zb-zoom]')
+    if (zoomButton && stage) {
+      const factor = Number(zoomButton.dataset.zbZoom) > 0 ? 1.3 : 1 / 1.3
+      zoomAtPoint(stage.clientWidth / 2, stage.clientHeight / 2, zoomView.scale * factor)
+    }
+  })
+  dialog.addEventListener('keydown', (event) => {
+    if (!stage) return
+    if (event.key === '+' || event.key === '=') {
+      event.preventDefault()
+      zoomAtPoint(stage.clientWidth / 2, stage.clientHeight / 2, zoomView.scale * 1.3)
+    } else if (event.key === '-' || event.key === '_') {
+      event.preventDefault()
+      zoomAtPoint(stage.clientWidth / 2, stage.clientHeight / 2, zoomView.scale / 1.3)
+    } else if (event.key === '0') {
+      event.preventDefault()
+      fitZoomView()
+    }
+  })
+  dialog.addEventListener('close', () => {
+    document.documentElement.classList.remove('shoka-zoombox-open')
+    zoomDrag = null
+    zoomPinch = null
+    zoomPointers.clear()
+    stage?.removeAttribute('data-dragging')
+    canvas?.replaceChildren()
+    const trigger = zoomBoxTrigger
+    zoomBoxTrigger = null
+    if (trigger?.isConnected) trigger.focus()
+  })
+
+  if (stage) {
+    stage.addEventListener(
+      'wheel',
+      (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        const rect = stage.getBoundingClientRect()
+        const factor = Math.exp(-event.deltaY * 0.0015)
+        zoomAtPoint(event.clientX - rect.left, event.clientY - rect.top, zoomView.scale * factor)
+      },
+      { passive: false },
+    )
+    const beginPinch = () => {
+      if (!stage || zoomPointers.size < 2) return
+      const [a, b] = [...zoomPointers.values()]
+      const rect = stage.getBoundingClientRect()
+      const midX = (a!.x + b!.x) / 2 - rect.left
+      const midY = (a!.y + b!.y) / 2 - rect.top
+      zoomPinch = {
+        startDistance: Math.hypot(a!.x - b!.x, a!.y - b!.y) || 1,
+        startScale: zoomView.scale,
+        worldX: (midX - zoomView.x) / zoomView.scale,
+        worldY: (midY - zoomView.y) / zoomView.scale,
+      }
+      zoomDrag = null
+      stage.removeAttribute('data-dragging')
+    }
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return
+      event.preventDefault()
+      stage.setPointerCapture(event.pointerId)
+      zoomPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (zoomPointers.size === 1) {
+        zoomDrag = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          originX: zoomView.x,
+          originY: zoomView.y,
+        }
+        stage.dataset.dragging = ''
+      } else if (zoomPointers.size === 2) {
+        beginPinch()
+      }
+    })
+    stage.addEventListener('pointermove', (event) => {
+      if (!zoomPointers.has(event.pointerId)) return
+      zoomPointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+      if (zoomPointers.size >= 2 && zoomPinch) {
+        const [a, b] = [...zoomPointers.values()]
+        const rect = stage.getBoundingClientRect()
+        const midX = (a!.x + b!.x) / 2 - rect.left
+        const midY = (a!.y + b!.y) / 2 - rect.top
+        const distance = Math.hypot(a!.x - b!.x, a!.y - b!.y) || 1
+        const nextScale = clampZoomScale(zoomPinch.startScale * (distance / zoomPinch.startDistance))
+        zoomView.scale = nextScale
+        zoomView.x = midX - zoomPinch.worldX * nextScale
+        zoomView.y = midY - zoomPinch.worldY * nextScale
+        clampZoomView()
+        applyZoomView()
+        return
+      }
+      if (!zoomDrag || zoomDrag.pointerId !== event.pointerId) return
+      zoomView.x = zoomDrag.originX + (event.clientX - zoomDrag.startX)
+      zoomView.y = zoomDrag.originY + (event.clientY - zoomDrag.startY)
+      clampZoomView()
+      applyZoomView()
+    })
+    const endDrag = (event: PointerEvent) => {
+      zoomPointers.delete(event.pointerId)
+      if (zoomPointers.size < 2) zoomPinch = null
+      if (zoomPointers.size === 1) {
+        const [pointerId, point] = [...zoomPointers.entries()][0]!
+        zoomDrag = {
+          pointerId,
+          startX: point.x,
+          startY: point.y,
+          originX: zoomView.x,
+          originY: zoomView.y,
+        }
+        stage.dataset.dragging = ''
+        return
+      }
+      zoomDrag = null
+      stage.removeAttribute('data-dragging')
+    }
+    stage.addEventListener('pointerup', endDrag)
+    stage.addEventListener('pointercancel', endDrag)
+    stage.addEventListener('dblclick', (event) => {
+      const rect = stage.getBoundingClientRect()
+      const pointX = event.clientX - rect.left
+      const pointY = event.clientY - rect.top
+      if (zoomView.scale <= zoomFit * 1.05) {
+        zoomAtPoint(pointX, pointY, Math.max(zoomFit * 2, 1))
+      } else {
+        fitZoomView()
+      }
+    })
+  }
+  window.addEventListener('resize', () => {
+    if (dialog.open) fitZoomView()
+  })
+
+  zoomBoxEl = dialog
+  return dialog
+}
+
+function openDiagramZoom(figure: HTMLElement) {
+  const source = figure.querySelector<SVGSVGElement>('.shoka-diagram__canvas > svg')
+  if (!source) return
+  const clone = source.cloneNode(true) as SVGSVGElement
+  const box = source.viewBox?.baseVal
+  let width = box && box.width > 0 && box.height > 0 ? box.width : 0
+  let height = box && box.width > 0 && box.height > 0 ? box.height : 0
+  if (!width || !height) {
+    const rect = source.getBoundingClientRect()
+    width = rect.width || 800
+    height = rect.height || 600
+  }
+  clone.setAttribute('width', String(width))
+  clone.setAttribute('height', String(height))
+  clone.style.width = `${width}px`
+  clone.style.height = `${height}px`
+  clone.style.maxWidth = 'none'
+  clone.removeAttribute('aria-label')
+
+  zoomBoxSize = { width, height }
+  zoomBoxTrigger = figure
+  const dialog = ensureZoomBox()
+  if (zoomBoxLabel) {
+    zoomBoxLabel.textContent = figure.dataset.diagram === 'infographic' ? 'Infographic 信息图' : 'Mermaid 图表'
+  }
+  zoomBoxCanvas?.replaceChildren(clone)
+  zoomView = { scale: 1, x: 0, y: 0 }
+  if (!dialog.open) {
+    dialog.showModal()
+    document.documentElement.classList.add('shoka-zoombox-open')
+  }
+  requestAnimationFrame(() => fitZoomView())
+}
+
+/* ==========================================================================
    全局事件与主题切换（只安装一次）
    ========================================================================== */
 
@@ -429,6 +866,22 @@ function installGlobals() {
   document.addEventListener('click', (event) => {
     const target = event.target instanceof Element ? event.target : null
     if (!target) return
+
+    const zoomableImage = target.closest<HTMLImageElement>('img.shoka-zoomable')
+    if (zoomableImage) {
+      const anchor = zoomableImage.closest('a[href]')
+      if (anchor && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return
+      event.preventDefault()
+      openImageBox(zoomableImage)
+      return
+    }
+
+    const zoomableDiagram = target.closest<HTMLElement>('.shoka-diagram.is-rendered')
+    if (zoomableDiagram) {
+      event.preventDefault()
+      openDiagramZoom(zoomableDiagram)
+      return
+    }
 
     const button = target.closest<HTMLElement>('[data-quiz-check]')
     if (button) {
@@ -446,6 +899,21 @@ function installGlobals() {
     if (anchor && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return
     event.preventDefault()
     openLightbox(card, opener)
+  })
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return
+    const target = event.target
+    if (!(target instanceof Element)) return
+    if (target instanceof HTMLImageElement && target.classList.contains('shoka-zoomable')) {
+      event.preventDefault()
+      openImageBox(target)
+      return
+    }
+    if (target.classList.contains('shoka-diagram') && target.classList.contains('is-rendered')) {
+      event.preventDefault()
+      openDiagramZoom(target as HTMLElement)
+    }
   })
 
   let lastDark = isDark()
@@ -503,4 +971,5 @@ export function enhanceContent(root: HTMLElement | null | undefined) {
   installGlobals()
   root.querySelectorAll<HTMLElement>('.shoka-diagram[data-diagram]').forEach(queueDiagram)
   root.querySelectorAll<HTMLElement>('.shoka-media__frame').forEach(enhanceMediaFrame)
+  markContentImages(root)
 }

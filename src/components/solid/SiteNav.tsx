@@ -34,6 +34,8 @@ function currentKey(pathname: string) {
 
 export default function SiteNav(props: NavProps) {
   const [indicator, setIndicator] = createSignal({ left: 0, width: 0, ready: false })
+  // 点击其它栏目时先把指示块滑过去再跳转，避免整页刷新直接跳到新位置
+  const [pendingKey, setPendingKey] = createSignal<string | null>(null)
   const [openMenu, setOpenMenu] = createSignal<string | null>(null)
   const [panelLeft, setPanelLeft] = createSignal(0)
   const [previewCat, setPreviewCat] = createSignal(0)
@@ -77,20 +79,42 @@ export default function SiteNav(props: NavProps) {
   const dropdownEls: Record<string, HTMLDivElement | undefined> = {}
 
   const activeKey = () => currentKey(props.pathname)
+  const indicatorKey = () => pendingKey() ?? activeKey()
   const pinned = () => Boolean(openMenu()) || accentOpen() || searchOpen()
 
   const accentName = () => ACCENT_PALETTES.find((item) => item.id === palette())?.name ?? '原粉'
 
   /* ---------- 导航指示块：当前栏目下方滑动的墨色药丸 ---------- */
-  const placeIndicator = () => {
+  const placeIndicator = (key = indicatorKey()) => {
     const pages = pagesRef
-    const key = activeKey()
     const el = key ? linkEls[key] : undefined
     if (!pages || !el) {
       setIndicator((value) => ({ ...value, ready: false }))
       return
     }
     setIndicator({ left: el.offsetLeft, width: el.offsetWidth, ready: true })
+  }
+
+  /* ---------- 导航点击：让指示块先滑到目标栏目，再执行跳转 ---------- */
+  let navigating = false
+  const slideTo = (key: string, href: string, event: MouseEvent) => {
+    if (event.defaultPrevented) return
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (navigating) {
+      event.preventDefault()
+      return
+    }
+    if (key === activeKey()) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    event.preventDefault()
+    navigating = true
+    setOpenMenu(null)
+    setAccentOpen(false)
+    setPendingKey(key)
+    placeIndicator(key)
+    window.setTimeout(() => {
+      window.location.href = href
+    }, 300)
   }
   // 初次定位：字体就绪前先隐藏药丸，避免用回退字体的宽度量出偏移后再跳动
   const placeIndicatorInstant = () => {
@@ -311,7 +335,7 @@ export default function SiteNav(props: NavProps) {
             />
             <For each={NAV_ITEMS}>
               {(item) => {
-                const isCurrent = () => activeKey() === item.key
+                const isCurrent = () => indicatorKey() === item.key
                 if (!item.dropdown) {
                   return (
                     <a
@@ -320,6 +344,7 @@ export default function SiteNav(props: NavProps) {
                       aria-current={isCurrent() ? 'page' : undefined}
                       data-nav-current={isCurrent() ? '' : undefined}
                       ref={(el) => (linkEls[item.key] = el)}
+                      onClick={(event) => slideTo(item.key, item.href, event)}
                     >
                       <span>{item.label}</span>
                     </a>
@@ -390,7 +415,9 @@ export default function SiteNav(props: NavProps) {
                             event.preventDefault()
                             touchOpening = false
                             open()
+                            return
                           }
+                          slideTo(item.key, item.href, event)
                         }}
                         onKeyDown={(event) => {
                           if (event.key === 'ArrowDown' || event.key === ' ') {

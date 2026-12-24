@@ -1,19 +1,26 @@
 ---
 import BaseLayout from '~/layouts/BaseLayout.astro'
-import Icon from '~/components/astro/Icon.astro'
-import { buildCategoryTree, flattenCategories, getPostCards } from '~/lib/posts'
+import CategoryDirectory, { type CategoryDirNode } from '~/components/solid/CategoryDirectory'
+import { buildCategoryTree, flattenCategories, getPostCards, type CategoryNode } from '~/lib/posts'
 import { categoryColor } from '~/lib/category-colors'
-import { withBase } from '~/config'
 
 const posts = await getPostCards()
 const tree = buildCategoryTree(posts)
-const rows = flattenCategories(tree).map((cat) => {
-  const color = categoryColor(cat.name)
+const total = flattenCategories(tree).length
+
+const toDirNode = (node: CategoryNode): CategoryDirNode => {
+  const color = categoryColor(node.name)
   return {
-    ...cat,
-    colorVars: `--cat-color-light:${color.light};--cat-color-dark:${color.dark}`,
+    name: node.name,
+    fullPath: node.fullPath,
+    depth: node.depth,
+    count: node.count,
+    light: color.light,
+    dark: color.dark,
+    children: node.children.map(toDirNode),
   }
-})
+}
+const nodes = tree.map(toDirNode)
 ---
 
 <BaseLayout title="分类" description="按分类浏览全部文章">
@@ -21,27 +28,9 @@ const rows = flattenCategories(tree).map((cat) => {
     <section class="category-directory" aria-labelledby="categories-title">
       <header class="section-heading">
         <h1 id="categories-title">分类</h1>
-        <p>按分类浏览全部文稿，共 {rows.length} 个分类。</p>
+        <p>按分类浏览全部文稿，共 {total} 个分类，点击可展开子分类。</p>
       </header>
-      <div class="category-directory__list">
-        {rows.map((cat) => (
-          <a
-            class="category-row"
-            data-depth={cat.depth}
-            style={`--cat-depth:${cat.depth};${cat.colorVars}`}
-            href={withBase(`/blogs/?category=${encodeURIComponent(cat.fullPath)}`)}
-          >
-            <span class="category-row__name">
-              <span class="category-row__dot" aria-hidden="true" />
-              {cat.name}
-            </span>
-            <span class="category-row__count">{cat.count} 篇</span>
-            <span class="category-row__arrow" aria-hidden="true">
-              <Icon name="arrowUpRight" size={14} />
-            </span>
-          </a>
-        ))}
-      </div>
+      <CategoryDirectory client:load nodes={nodes} />
     </section>
   </div>
 </BaseLayout>
