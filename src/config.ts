@@ -211,6 +211,27 @@ export const SERVER_STATUS = {
 }
 
 /**
+ * 首页「今日健康」卡片：数据来自自建的小米运动健康接口（mihealth-api）。
+ * path 为浏览器同源请求路径：线上由博客 nginx 反代到健康服务，本地开发由 Vite 代理转发。
+ * endpoint 是可选兜底地址（直连完整 URL，留空则只用 path）；两者都支持时先请求 path。
+ * 设为 enabled: false 可隐藏整张卡片。
+ */
+export const HEALTH_DATA: {
+  enabled: boolean
+  /** 同源反代路径：改成你 nginx 里实际配置的小米健康接口路径 */
+  path: string
+  /** 可选直连地址（如 https://health.example.com/api/...），留空表示只走同源 path */
+  endpoint: string
+  /** 自动刷新间隔（毫秒）：健康数据更新不频繁，默认 5 分钟 */
+  refreshMs: number
+} = {
+  enabled: true,
+  path: '/mihealth/overview',
+  endpoint: '',
+  refreshMs: 5 * 60_000,
+}
+
+/**
  * 正文语法开关：每个特性都可单独关闭。
  * - gfm：表格、任务清单、删除线、自动链接（Astro 内置 remark-gfm）
  * - codeHighlight：代码块高亮（astro-expressive-code）

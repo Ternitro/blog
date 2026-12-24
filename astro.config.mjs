@@ -5,7 +5,7 @@ import sitemap from '@astrojs/sitemap'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
 import { unified } from '@astrojs/markdown-remark'
-import { SITE, MARKDOWN_FEATURES, EDITOR, SERVER_STATUS } from './src/config'
+import { SITE, MARKDOWN_FEATURES, EDITOR, SERVER_STATUS, HEALTH_DATA } from './src/config'
 import { remarkShoka } from './src/lib/markdown/remark-shoka.ts'
 import { remarkLinkCards } from './src/lib/markdown/remark-link-cards.ts'
 import { rehypeBaseLinks } from './src/lib/markdown/rehype-base-links.ts'
@@ -98,6 +98,19 @@ export default defineConfig({
             return `${url.pathname}${url.search}`
           },
         },
+        // 首页今日健康卡片：配置了直连地址时，本地开发同样走同源代理绕开跨域
+        ...(HEALTH_DATA.enabled && /^https?:\/\//.test(HEALTH_DATA.endpoint)
+          ? {
+              [HEALTH_DATA.path]: {
+                target: new URL(HEALTH_DATA.endpoint).origin,
+                changeOrigin: true,
+                rewrite: () => {
+                  const url = new URL(HEALTH_DATA.endpoint)
+                  return `${url.pathname}${url.search}`
+                },
+              },
+            }
+          : {}),
       },
     },
   },

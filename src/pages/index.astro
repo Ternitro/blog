@@ -4,8 +4,9 @@ import Icon from '~/components/astro/Icon.astro'
 import WritingHeatmap from '~/components/solid/WritingHeatmap'
 import ProgressStats from '~/components/solid/ProgressStats'
 import ServerStatus, { type ServerOverview } from '~/components/solid/ServerStatus'
+import HealthToday, { type HealthPayload } from '~/components/solid/HealthToday'
 import HomeBackground from '~/components/astro/HomeBackground.astro'
-import { SITE, PROFILE, AUTHOR_LINKS, SITE_FEATURES, SERVER_STATUS, withBase } from '~/config'
+import { SITE, PROFILE, AUTHOR_LINKS, SITE_FEATURES, SERVER_STATUS, HEALTH_DATA, withBase } from '~/config'
 import { getPostCards } from '~/lib/posts'
 import { buildWritingHeatmap, heatmapKey } from '~/lib/heatmap'
 
@@ -29,6 +30,26 @@ if (SERVER_STATUS.enabled) {
     }
   } catch {
     // 构建机无法访问 API 时静默跳过，交给客户端加载
+  }
+}
+
+// 今日健康：同样在构建时抓一份快照（优先直连地址，否则走站点同源反代路径）
+let healthInitial: HealthPayload | null = null
+if (HEALTH_DATA.enabled) {
+  try {
+    const target = HEALTH_DATA.endpoint || new URL(withBase(HEALTH_DATA.path), SITE.website).href
+    const response = await fetch(target, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    })
+    if (response.ok) {
+      const json = await response.json()
+      if (json?.data && (json.status === 'ok' || json.code === 0)) {
+        healthInitial = { data: json.data, meta: json.meta ?? undefined }
+      }
+    }
+  } catch {
+    // 构建机拿不到快照时静默跳过，由浏览器端岛屿加载
   }
 }
 ---
@@ -73,6 +94,8 @@ if (SERVER_STATUS.enabled) {
         <p class="blog-profile__motto">{PROFILE.motto}</p>
       </div>
     </section>
+
+    {HEALTH_DATA.enabled && <HealthToday client:idle initial={healthInitial} />}
 
     {heat && <WritingHeatmap client:idle posts={heatPosts} today={today} />}
 
