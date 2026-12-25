@@ -1,51 +1,6 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { SERVER_STATUS } from '~/config'
-
-export interface ServerDisk {
-  device: string
-  mountpoint: string
-  fstype: string
-  total_bytes: number
-  used_bytes: number
-  free_bytes: number
-  percent: number
-}
-
-export interface ServerOverview {
-  hostname: string
-  os: string
-  os_version: string
-  architecture: string
-  boot_time: string
-  uptime_seconds: number
-  cpu: {
-    percent: number
-    per_core_percent: number[]
-    logical_cores: number
-    physical_cores: number
-    sample_interval_seconds: number
-  }
-  load_average: {
-    one_minute: number
-    five_minutes: number
-    fifteen_minutes: number
-  }
-  memory: {
-    total_bytes: number
-    available_bytes: number
-    used_bytes: number
-    free_bytes: number
-    percent: number
-    swap?: {
-      total_bytes: number
-      used_bytes: number
-      free_bytes: number
-      percent: number
-    }
-  }
-  disks: ServerDisk[]
-  timestamp: string
-}
+import { parseServerOverview, type ServerDisk, type ServerOverview } from '~/lib/server-status'
 
 type Status = 'loading' | 'ok' | 'stale' | 'error'
 
@@ -128,9 +83,9 @@ export default function ServerStatus(props: { initial?: ServerOverview | null })
           cache: 'no-store',
         })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const json = await response.json()
-        if (json?.code !== 0 || !json.data) throw new Error(json?.message || 'invalid payload')
-        return json.data as ServerOverview
+        const overview = parseServerOverview(await response.json())
+        if (!overview) throw new Error('invalid payload')
+        return overview
       } catch (error) {
         lastError = error
       }
@@ -259,78 +214,76 @@ export default function ServerStatus(props: { initial?: ServerOverview | null })
         </div>
       </header>
 
-        <Show
-          when={data()}
-          fallback={
-            <Show when={status() !== 'error'}>
-              <p class="server-status__hint">正在读取服务器状态…</p>
-            </Show>
-          }
-        >
-          {(current) => (
-            <>
-              <p class="server-status__meta">
-                {current().hostname} · {current().os} {current().os_version} · {current().architecture} · 已运行{' '}
-                {formatUptime(uptime())}
-              </p>
+      <Show
+        when={data()}
+        fallback={
+          <Show when={status() !== 'error'}>
+            <p class="server-status__hint">正在读取服务器状态…</p>
+          </Show>
+        }
+      >
+        {(current) => (
+          <>
+            <p class="server-status__meta">
+              {current().hostname} · {current().os} {current().os_version} · {current().architecture} · 已运行{' '}
+              {formatUptime(uptime())}
+            </p>
 
-              <div class="server-status__gauges">
-                <For each={metrics()}>
-                  {(metric) => (
-                    <div class={`server-gauge server-gauge--${metric.key}`}>
-                      <div class="server-gauge__ring">
-                        <svg viewBox="0 0 64 64" aria-hidden="true">
-                          <circle class="server-gauge__track" cx="32" cy="32" r={RING_RADIUS} />
-                          <circle
-                            class="server-gauge__progress"
-                            cx="32"
-                            cy="32"
-                            r={RING_RADIUS}
-                            stroke-dasharray={RING_CIRCUMFERENCE.toFixed(2)}
-                            stroke-dashoffset={(RING_CIRCUMFERENCE * (1 - metric.percent / 100)).toFixed(2)}
-                          />
-                        </svg>
-                        <strong class="server-gauge__value">{metric.text}</strong>
-                      </div>
-                      <div class="server-gauge__body">
-                        <span class="server-gauge__label">{metric.label}</span>
-                        <p class="server-gauge__detail">
-                          <Show when={metric.lines} fallback={metric.detail}>
-                            {(lines) => (
-                              <For each={lines()}>
-                                {(line) => <span class="server-gauge__detail-line">{line}</span>}
-                              </For>
-                            )}
-                          </Show>
-                        </p>
-                      </div>
+            <div class="server-status__gauges">
+              <For each={metrics()}>
+                {(metric) => (
+                  <div class={`server-gauge server-gauge--${metric.key}`}>
+                    <div class="server-gauge__ring">
+                      <svg viewBox="0 0 64 64" aria-hidden="true">
+                        <circle class="server-gauge__track" cx="32" cy="32" r={RING_RADIUS} />
+                        <circle
+                          class="server-gauge__progress"
+                          cx="32"
+                          cy="32"
+                          r={RING_RADIUS}
+                          stroke-dasharray={RING_CIRCUMFERENCE.toFixed(2)}
+                          stroke-dashoffset={(RING_CIRCUMFERENCE * (1 - metric.percent / 100)).toFixed(2)}
+                        />
+                      </svg>
+                      <strong class="server-gauge__value">{metric.text}</strong>
                     </div>
-                  )}
-                </For>
-              </div>
+                    <div class="server-gauge__body">
+                      <span class="server-gauge__label">{metric.label}</span>
+                      <p class="server-gauge__detail">
+                        <Show when={metric.lines} fallback={metric.detail}>
+                          {(lines) => (
+                            <For each={lines()}>{(line) => <span class="server-gauge__detail-line">{line}</span>}</For>
+                          )}
+                        </Show>
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </For>
+            </div>
 
-              <div class="server-status__foot">
-                <span>
-                  <Show when={swap()} fallback="无交换分区">
-                    {(info) => <>交换 {pct(info().percent)}</>}
-                  </Show>
-                </span>
-                <span>
-                  更新于 {formatClock(updatedAt())} · 每 {Math.round(SERVER_STATUS.refreshMs / 1000)} 秒刷新
-                </span>
-              </div>
-            </>
-          )}
-        </Show>
+            <div class="server-status__foot">
+              <span>
+                <Show when={swap()} fallback="无交换分区">
+                  {(info) => <>交换 {pct(info().percent)}</>}
+                </Show>
+              </span>
+              <span>
+                更新于 {formatClock(updatedAt())} · 每 {Math.round(SERVER_STATUS.refreshMs / 1000)} 秒刷新
+              </span>
+            </div>
+          </>
+        )}
+      </Show>
 
-        <Show when={status() === 'error' && !data()}>
-          <p class="server-status__hint server-status__hint--error">
-            暂时无法获取服务器状态。
-            <button type="button" class="server-status__retry" onClick={() => void load()}>
-              重试
-            </button>
-          </p>
-        </Show>
+      <Show when={status() === 'error' && !data()}>
+        <p class="server-status__hint server-status__hint--error">
+          暂时无法获取服务器状态。
+          <button type="button" class="server-status__retry" onClick={() => void load()}>
+            重试
+          </button>
+        </p>
+      </Show>
     </section>
   )
 }

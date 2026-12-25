@@ -3,8 +3,10 @@ import BaseLayout from '~/layouts/BaseLayout.astro'
 import Icon from '~/components/astro/Icon.astro'
 import WritingHeatmap from '~/components/solid/WritingHeatmap'
 import ProgressStats from '~/components/solid/ProgressStats'
-import ServerStatus, { type ServerOverview } from '~/components/solid/ServerStatus'
-import HealthToday, { type HealthPayload } from '~/components/solid/HealthToday'
+import ServerStatus from '~/components/solid/ServerStatus'
+import HealthToday from '~/components/solid/HealthToday'
+import { parseServerOverview, type ServerOverview } from '~/lib/server-status'
+import { parseHealthPayload, type HealthPayload } from '~/lib/health-data'
 import HomeBackground from '~/components/astro/HomeBackground.astro'
 import { SITE, PROFILE, AUTHOR_LINKS, SITE_FEATURES, SERVER_STATUS, HEALTH_DATA, withBase } from '~/config'
 import { getPostCards } from '~/lib/posts'
@@ -25,8 +27,7 @@ if (SERVER_STATUS.enabled) {
       signal: AbortSignal.timeout(5000),
     })
     if (response.ok) {
-      const json = await response.json()
-      if (json?.code === 0 && json.data) serverOverview = json.data as ServerOverview
+      serverOverview = parseServerOverview(await response.json())
     }
   } catch {
     // 构建机无法访问 API 时静默跳过，交给客户端加载
@@ -43,10 +44,7 @@ if (HEALTH_DATA.enabled) {
       signal: AbortSignal.timeout(5000),
     })
     if (response.ok) {
-      const json = await response.json()
-      if (json?.data && (json.status === 'ok' || json.code === 0)) {
-        healthInitial = { data: json.data, meta: json.meta ?? undefined }
-      }
+      healthInitial = parseHealthPayload(await response.json())
     }
   } catch {
     // 构建机拿不到快照时静默跳过，由浏览器端岛屿加载

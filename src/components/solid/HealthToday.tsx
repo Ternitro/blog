@@ -1,62 +1,6 @@
 import { For, Show, createMemo, createSignal, onCleanup, onMount } from 'solid-js'
 import { HEALTH_DATA } from '~/config'
-
-export interface HealthTodayData {
-  date?: string
-  activity?: {
-    steps?: number
-    distance_m?: number
-    active_kcal?: number
-    active_minutes?: number | null
-    goals?: {
-      steps?: number
-      active_kcal?: number
-      active_minutes?: number
-      sleep_minutes?: number
-    }
-    rings?: {
-      steps?: number
-      active_kcal?: number
-      active_minutes?: number
-    }
-  }
-  heart?: {
-    latest_bpm?: number | null
-    latest_at?: string | null
-    resting_bpm?: number | null
-    min_bpm?: number | null
-    max_bpm?: number | null
-    samples?: number
-  }
-  sleep?: unknown
-  spo2?: {
-    latest?: number | null
-    min?: number | null
-    avg?: number | null
-    samples?: number
-  } | null
-  stress?: {
-    latest?: number | null
-    avg?: number | null
-    level?: string | null
-    samples?: number
-  } | null
-  body?: Record<string, unknown> | null
-  workouts?: unknown[]
-}
-
-export interface HealthMeta {
-  source?: string
-  timezone?: string
-  data_as_of?: string
-  last_synced_at?: string
-  stale?: boolean
-}
-
-export interface HealthPayload {
-  data: HealthTodayData
-  meta?: HealthMeta
-}
+import { parseHealthPayload, type HealthPayload } from '~/lib/health-data'
 
 type Status = 'loading' | 'ok' | 'stale' | 'error'
 
@@ -92,38 +36,6 @@ const SOURCE_LABEL: Record<string, string> = {
 /** 浏览器端优先走同源代理（dev: Vite、线上: nginx），配置了直连地址时作为兜底 */
 const CLIENT_PATHS = [HEALTH_DATA.path, ...(HEALTH_DATA.endpoint ? [HEALTH_DATA.endpoint] : [])]
 
-const num = (value: unknown): number | null =>
-  typeof value === 'number' && Number.isFinite(value) ? value : null
-
-const asObject = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null
-
-/** 从对象里按候选字段名取第一个有效数字 */
-function pickNumber(source: unknown, keys: string[]): number | null {
-  const record = asObject(source)
-  if (!record) return null
-  for (const key of keys) {
-    const value = num(record[key])
-    if (value != null) return value
-  }
-  return null
-}
-
-/** 睡眠总时长（分钟）；字段命名不确定，兼容常见别名 */
-function sleepMinutes(sleep: unknown): number | null {
-  const minutes = pickNumber(sleep, [
-    'total_minutes',
-    'duration_minutes',
-    'sleep_minutes',
-    'minutes',
-    'total',
-    'duration',
-  ])
-  if (minutes != null) return minutes > 24 * 60 ? minutes / 60 : minutes
-  const seconds = pickNumber(sleep, ['duration_seconds', 'total_seconds'])
-  return seconds != null ? seconds / 60 : null
-}
-
 function formatClock(iso?: string | null): string {
   if (!iso) return ''
   const time = Date.parse(iso)
@@ -142,19 +54,9 @@ function refreshLabel(): string {
   return `每 ${Math.max(1, Math.round(ms / 1000))} 秒刷新`
 }
 
-function validPayload(json: unknown): HealthPayload | null {
-  const record = asObject(json)
-  if (!record) return null
-  const data = asObject(record.data)
-  if (!data) return null
-  const ok = record.status === 'ok' || record.code === 0
-  if (!ok) return null
-  return { data: data as HealthTodayData, meta: asObject(record.meta) as HealthMeta | undefined }
-}
-
 export default function HealthToday(props: { initial?: HealthPayload | null }) {
   const initial = props.initial ?? null
-  let fetchedAt = initial?.meta?.last_synced_at ? Date.parse(initial.meta.last_synced_at) || Date.now() : Date.now()
+  let fetchedAt = initial?.meta.last_synced_at ? Date.parse(initial.meta.last_synced_at) || Date.now() : Date.now()
 
   const [payload, setPayload] = createSignal<HealthPayload | null>(initial)
   const [status, setStatus] = createSignal<Status>(initial ? 'ok' : 'loading')
@@ -173,7 +75,7 @@ export default function HealthToday(props: { initial?: HealthPayload | null }) {
           cache: 'no-store',
         })
         if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        const payload = validPayload(await response.json())
+        const payload = parseHealthPayload(await response.json())
         if (!payload) throw new Error('invalid payload')
         return payload
       } catch (error) {
@@ -220,22 +122,22 @@ export default function HealthToday(props: { initial?: HealthPayload | null }) {
     })
   })
 
-  const displayStatus = (): Status => (status() === 'ok' && payload()?.meta?.stale ? 'stale' : status())
+  const displayStatus = (): Status => (status() === 'ok' && payload()?.meta.stale ? 'stale' : status())
 
   const sourceLabel = () => {
-    const source = payload()?.meta?.source
+    const source = payload()?.meta.source
     if (!source) return '小米运动健康'
     return SOURCE_LABEL[source] ?? source
   }
 
   const updatedText = () => {
-    const fromMeta = formatClock(payload()?.meta?.last_synced_at)
+    const fromMeta = formatClock(payload()?.meta.last_synced_at)
     if (fromMeta) return fromMeta
     return formatClock(new Date(updatedAt()).toISOString())
   }
 
   const distanceText = () => {
-    const distance = num(payload()?.data.activity?.distance_m)
+    const distance = payload()?.data.activity.distance_m
     if (distance == null) return '—'
     if (distance >= 1000) return `${(distance / 1000).toFixed(2)} km`
     return `${Math.round(distance)} m`
@@ -244,13 +146,13 @@ export default function HealthToday(props: { initial?: HealthPayload | null }) {
   const rings = createMemo<RingMetric[]>(() => {
     const activity = payload()?.data.activity
     if (!activity) return []
-    const goals = activity.goals ?? {}
-    const stepGoal = num(goals.steps) ?? 8000
-    const kcalGoal = num(goals.active_kcal) ?? 500
-    const minuteGoal = num(goals.active_minutes) ?? 30
-    const steps = num(activity.steps) ?? 0
-    const kcal = num(activity.active_kcal) ?? 0
-    const minutes = num(activity.active_minutes)
+    const goals = activity.goals
+    const stepGoal = goals.steps ?? 8000
+    const kcalGoal = goals.active_kcal ?? 500
+    const minuteGoal = goals.active_minutes ?? 30
+    const steps = activity.steps ?? 0
+    const kcal = activity.active_kcal ?? 0
+    const minutes = activity.active_minutes
     const percentOf = (value: number | null, goal: number) =>
       value != null && goal > 0 ? Math.min(100, Math.floor((value / goal) * 100)) : 0
     return [
@@ -279,33 +181,35 @@ export default function HealthToday(props: { initial?: HealthPayload | null }) {
     const data = payload()?.data
     if (!data) return []
 
-    const heart = data.heart ?? {}
-    const bpm = num(heart.latest_bpm)
-    const minBpm = num(heart.min_bpm)
-    const maxBpm = num(heart.max_bpm)
-    const resting = num(heart.resting_bpm)
+    const heart = data.heart
+    const bpm = heart.latest_bpm
+    const minBpm = heart.min_bpm
+    const maxBpm = heart.max_bpm
+    const resting = heart.resting_bpm
     const heartParts: string[] = []
-    if (minBpm != null && maxBpm != null) heartParts.push(minBpm === maxBpm ? `今日 ${minBpm}` : `今日 ${minBpm}–${maxBpm}`)
+    if (minBpm != null && maxBpm != null)
+      heartParts.push(minBpm === maxBpm ? `今日 ${minBpm}` : `今日 ${minBpm}–${maxBpm}`)
     if (resting != null) heartParts.push(`静息 ${resting}`)
 
-    const sleepTotal = sleepMinutes(data.sleep)
+    const sleepTotal = data.sleep.minutes
     let sleepValue = '—'
     if (sleepTotal != null) {
       const hours = Math.floor(sleepTotal / 60)
       const minutes = Math.round(sleepTotal % 60)
       sleepValue = hours > 0 ? `${hours}h${minutes > 0 ? `${minutes}m` : ''}` : `${minutes}m`
     }
-    const sleepScore = pickNumber(data.sleep, ['score', 'sleep_score'])
+    const sleepScore = data.sleep.score
     const sleepDetail = sleepScore != null ? `评分 ${sleepScore}` : ''
 
-    const spo2Latest = num(data.spo2?.latest)
-    const spo2Avg = num(data.spo2?.avg)
-    const spo2Min = num(data.spo2?.min)
-    const spo2Detail = spo2Avg != null ? `均值 ${Math.round(spo2Avg)}%` : spo2Min != null ? `最低 ${Math.round(spo2Min)}%` : ''
+    const spo2Latest = data.spo2.latest
+    const spo2Avg = data.spo2.avg
+    const spo2Min = data.spo2.min
+    const spo2Detail =
+      spo2Avg != null ? `均值 ${Math.round(spo2Avg)}%` : spo2Min != null ? `最低 ${Math.round(spo2Min)}%` : ''
 
-    const stressLatest = num(data.stress?.latest)
-    const stressAvg = num(data.stress?.avg)
-    const stressLevel = data.stress?.level ?? ''
+    const stressLatest = data.stress.latest
+    const stressAvg = data.stress.avg
+    const stressLevel = data.stress.level ?? ''
     const stressDetail = stressLevel || (stressAvg != null ? `均值 ${Math.round(stressAvg)}` : '')
 
     return [
@@ -363,7 +267,7 @@ export default function HealthToday(props: { initial?: HealthPayload | null }) {
         {(current) => (
           <>
             <p class="health-today__meta">
-              {current().data.date ?? '—'}
+              {current().data.date || '—'}
               <span aria-hidden="true"> · </span>
               {sourceLabel()}
             </p>
