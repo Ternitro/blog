@@ -57,7 +57,10 @@ const integrations = [
     : []),
   // SolidJS 交互岛屿
   solid(),
-  sitemap(),
+  sitemap({
+    // 写作台是纯前端工具页，不进站点地图
+    filter: (page) => !page.includes('/editor'),
+  }),
 ]
 
 const remarkPlugins = [
