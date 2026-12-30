@@ -44,6 +44,9 @@ Windows 下我的 `Nodejs` 是通过 zip 解压方式安装的。
 ```powershell
 # 先迁移npm配置文件
 Setx NPM_CONFIG_USERCONFIG D:\nodejs\.npmrc
+
+# 该.npmrc文件也要手动复制过去，它不会主动创建此文件
+
 # 随后迁移 npm 缓存等
 npm config set cache "D:\nodejs\npm-cache"
 npm config set prefix "D:\nodejs\npm-global"
@@ -70,5 +73,6 @@ robocopy "C:\原缓存路径" "D:\" /E /COPYALL
 Setx /M WORKBUDDY_CONFIG_DIR "D:\"
 ```
 :::info
-进行操作前请务必完全退出 WorkBuddy
+进行操作前请务必完全退出 WorkBuddy。
+此外 `.workbuddy` / `.sheetagent` / `.copilot` 文件夹是运行时固定写在用户目录，只能定期清理，不能迁移。
 :::
